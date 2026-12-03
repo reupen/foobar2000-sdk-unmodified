@@ -10,7 +10,7 @@
 #include "CListControl.h"
 #include "CListControl-Subst.h"
 #include "ReStyleWnd.h"
-#include <map>
+#include <unordered_map>
 #include <shared_mutex>
 #include "DarkMode-Config.h"
 
@@ -482,7 +482,7 @@ namespace DarkMode {
 
 	// mutex used in case someone uses off-main-thread UI, though it should not really happen in real life
 	static std::shared_mutex lstDarkGuard;
-	static std::map<HWND, whichDark_t> lstDark;
+	static std::unordered_map<HWND, whichDark_t> lstDark;
 	static whichDark_t lstDark_query(HWND w) {
 		std::shared_lock lock(lstDarkGuard);
 		auto iter = lstDark.find(w);
@@ -569,6 +569,7 @@ namespace DarkMode {
 				ApplyDarkThemeCtrl(m_wnd.GetToolTips(), v.IsDark());
 			}
 			~CToolbarHook() {
+				lstDark_clear(m_wnd);
 			}
 		};
 
@@ -988,12 +989,13 @@ namespace DarkMode {
 				CRect rcClient; WIN32_OP_D(GetClientRect(rcClient));
 				dc.FillSolidRect(rcClient, m_param.GetSysColor(COLOR_BTNFACE)); // Wine seems to not call our WM_ERASEBKGND handler, fill the background here too
 
-				dc.SelectFont(GetFont());
+				SelectObjectScope fontScope(dc,GetFont());
 				dc.SetBkMode(TRANSPARENT);
 				dc.SetTextColor(m_param.GetSysColor(COLOR_WINDOWTEXT));
 				CPen pen; pen.CreatePen(PS_SOLID, 1, m_param.GetSysColor(COLOR_BTNHIGHLIGHT));
-				dc.SelectPen(pen);
+				SelectObjectScope penScope(dc, pen);
 				int count = this->GetParts(0, nullptr);
+				if (count > 32) {PFC_ASSERT(!"???"); count = 32;}
 				for (int iPart = 0; iPart < count; ++iPart) {
 					CRect rcPart;
 					this->GetRect(iPart, rcPart);
@@ -1821,10 +1823,6 @@ namespace DarkMode {
 			AddCtrlMsg(wnd);
 		} else if (type == BS_GROUPBOX) {
 			SetWindowTheme(wnd, L"", L"");
-			// SNAFU: re-creation of other controls such as list boxes causes repaint bugs due to overlapping
-			// Even though this is not a fault of the groupbox, fix it here - by defer-pushing all group boxes to the back
-			// Can't move to back right away, breaks window enumeration
-			m_lstMoveToBack.push_back(wnd);
 		} else {
 			AddGeneric(wnd);
 		}
@@ -1900,6 +1898,7 @@ namespace DarkMode {
 	void CHooks::AddHeader(HWND wnd) {
 		lstDark_set(wnd, whichDark_t::header);
 		this->AddGeneric(wnd, L"ItemsView");
+		this->addCleanup([wnd] {lstDark_clear(wnd);});
 	}
 	void CHooks::AddListView(HWND wnd) {
 #if DARKMODE_LISTVIEW_SUBST
@@ -1931,19 +1930,12 @@ namespace DarkMode {
 		for (auto& f : m_apply) f();
 		return true;
 	}
-	void CHooks::flushMoveToBack() {
-		for (auto w : m_lstMoveToBack) {
-			::SetWindowPos(w, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-		}
-		m_lstMoveToBack.clear();
-	}
 	void CHooks::AddControls(HWND wndParent) {
 		for (HWND walk = GetWindow(wndParent, GW_CHILD); walk != NULL; ) {
 			HWND next = GetWindow(walk, GW_HWNDNEXT);
 			AddCtrlAuto(walk);
 			walk = next;
 		}
-		this->flushMoveToBack();
 		// EnumChildWindows(wndParent, [this](HWND ctrl) {this->AddCtrlAuto(ctrl);});
 	}
 

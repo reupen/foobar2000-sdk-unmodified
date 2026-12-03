@@ -2,6 +2,13 @@
 
 #include "CListControl.h"
 
+enum class ListItemAction {
+	EnterKey,
+	DoubleClick,
+	Accessibility,
+	Other
+};
+
 //! Implementation of focus/selection handling. Leaves maintaining focus/selection info to the derived class. \n
 //! Most classes should derive from CListControlWithSelectionImpl instead.
 class CListControlWithSelectionBase : public CListControl {
@@ -44,6 +51,8 @@ public:
 	virtual void RequestReorder( size_t const * order, size_t count ) = 0;
 	virtual void RequestRemoveSelection() = 0;
 	virtual void ExecuteDefaultAction(t_size index) = 0;
+	using Action = ListItemAction;
+	virtual void ExecuteDefaultAction2(size_t index, Action action) { ExecuteDefaultAction(index); std::ignore = action; }
 	virtual void ExecuteDefaultActionGroup(t_size base, t_size count) { std::ignore = base; std::ignore = count; }
 	virtual bool ExecuteCanvasDefaultAction(CPoint pt) { std::ignore = pt; return false; }
 
@@ -243,15 +252,15 @@ public:
 	bool IsSingleSelect() const { return m_selectionSupport == selectionSupportSingle; }
 
 	CListControlWithSelectionImpl() {}
-	void SetFocusItem(t_size index);
-	t_size GetFocusItem() const {return m_groupFocus ? SIZE_MAX : m_focus;}
+	void SetFocusItem(t_size index) override;
+	t_size GetFocusItem() const override {return m_groupFocus ? SIZE_MAX : m_focus;}
 	void SetGroupFocusByItem(t_size item) override;
 	size_t GetGroupFocus2() const override;
-	bool IsItemSelected(t_size index) const {return index < m_selection.get_size() ? m_selection[index] : false;}
-	void SetSelection(pfc::bit_array const & affected,pfc::bit_array const & status);
+	bool IsItemSelected(t_size index) const override {return index < m_selection.get_size() ? m_selection[index] : false;}
+	void SetSelection(pfc::bit_array const & affected,pfc::bit_array const & status) override;
 	virtual bool CanSelectItem(size_t index) const { std::ignore = index; return true; }
-	t_size GetSelectionStart() const {return m_selectionStart;}
-	void SetSelectionStart(t_size val) {m_selectionStart = val;}
+	t_size GetSelectionStart() const override {return m_selectionStart;}
+	void SetSelectionStart(t_size val) override {m_selectionStart = val;}
 
 	void SelHandleReorder(const t_size * order, t_size count);
 	void SelHandleRemoval(const pfc::bit_array & mask, t_size oldCount);
@@ -262,9 +271,9 @@ public:
 	void ReloadData() override;
 	size_t _DebugGetItemCountSel() const { return m_selection.get_size(); }
 
-	virtual void OnItemsReordered( const size_t* order, size_t count ) override;
-	virtual void OnItemsRemoved( pfc::bit_array const & mask, size_t oldCount ) override;
-	virtual void OnItemsInsertedEx(pfc::bit_array const& mask, size_t oldCount, size_t newCount, bool bSelect) override;
+	void OnItemsReordered( const size_t* order, size_t count ) override;
+	void OnItemsRemoved( pfc::bit_array const & mask, size_t oldCount ) override;
+	void OnItemsInsertedEx(pfc::bit_array const& mask, size_t oldCount, size_t newCount, bool bSelect) override;
 
 	pfc::bit_array_bittable GetSelectionMask() const; // returns a standalone object holding a copy of the state
 	pfc::bit_array_table GetSelectionMaskRef() const; // returns a TEMPORARY object referencing this list's internal data

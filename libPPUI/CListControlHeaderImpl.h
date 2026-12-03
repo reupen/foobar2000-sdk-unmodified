@@ -135,7 +135,7 @@ protected:
 	virtual bool GetCellTypeSupported() const { return false; } // optimization hint, some expensive checks can be suppressed if cell types are not used for this view
 	virtual bool GetCellCheckState(size_t item, size_t subItem) const { (void)item; (void)subItem; return false; }
 	virtual void SetCellCheckState(size_t item, size_t subItem, bool value);
-	virtual bool ToggleSelectedItemsHook(const pfc::bit_array & mask) override;
+	bool ToggleSelectedItemsHook(const pfc::bit_array & mask) override;
 
 	virtual bool RenderCellImageTest(size_t item, size_t subItem) const { (void)item; (void)subItem; return false; }
 	virtual void RenderCellImage(size_t item, size_t subItem, CDCHandle, const CRect&) const { (void)item; (void)subItem; }

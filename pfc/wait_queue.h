@@ -13,14 +13,17 @@ namespace pfc {
 		template<typename arg_t>
 		void put( arg_t && obj ) {
 			mutexScope guard( m_mutex );
+            PFC_ASSERT(!m_eof);
 			m_list.push_back( std::forward<arg_t>(obj) );
 			if ( m_list.size() == 1 ) m_canRead.set_state( true );
 		}
 
 		void set_eof() {
 			mutexScope guard(m_mutex);
-			m_eof = true;
-			m_canRead.set_state(true);
+            if (!m_eof) {
+                m_eof = true;
+                m_canRead.set_state(true);
+            }
 		}
         bool wait_read( double timeout ) {
             return m_canRead.wait_for( timeout );

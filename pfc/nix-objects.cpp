@@ -146,7 +146,7 @@ namespace pfc {
             if (e == EINTR) {
                 if (countdown < 0) continue; // infinite
                 if (countdown > 0) {
-                    countdown = timeOutMS - rint32( timer.query() );
+                    countdown = timeOutMS - rint32( timer.query() * 1000 );
                     if (countdown > 0) continue;
                 }
                 // should not really get here
@@ -334,7 +334,7 @@ namespace pfc {
             array_t<char> buffer; buffer.set_size( l + 1 );
             ssize_t rv = (size_t) readlink(path, buffer.get_ptr(), l);
             if (rv < 0) return false;
-            if ((size_t)rv <= l) {
+            if ((size_t)rv < l) {
                 buffer.get_ptr()[rv] = 0;
                 strOut = buffer.get_ptr();
                 return true;

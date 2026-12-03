@@ -69,7 +69,7 @@ namespace pfc {
 				return false;
 			}
 			t_size groupEnd;
-			if (!runGroupEnd(p_container,p_result,p_count - p_result,p_param,groupEnd)) {
+			if (!runGroupEnd(p_container,p_result,p_base + p_count - p_result,p_param,groupEnd)) {
 				//should not happen..
 				PFC_ASSERT(0);
 				p_resultCount = 0;

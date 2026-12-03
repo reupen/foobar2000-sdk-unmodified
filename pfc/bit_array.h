@@ -35,7 +35,7 @@ namespace pfc {
 
 		bit_array_lambda( f_t f_ ) : f(f_) { }
 
-		bool get(t_size n) const {return f(n);}
+		bool get(t_size n) const final {return f(n);}
 	};
 
 	//! Bit array interface class, variable version (you can both set and retrieve values). \n
@@ -51,7 +51,7 @@ namespace pfc {
 	class bit_array_wrapper_permutation : public bit_array {
 	public:
 		bit_array_wrapper_permutation(const t_size * p_permutation, t_size p_size) : m_permutation(p_permutation), m_size(p_size) {}
-		bool get(t_size n) const {
+		bool get(t_size n) const final {
 			if (n < m_size) {
 				return m_permutation[n] != n;
 			} else {

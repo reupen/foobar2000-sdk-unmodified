@@ -81,7 +81,7 @@ namespace pfc {
 					}
 					else if (*fmt=='u' || *fmt=='U')
 					{
-						int val = va_arg(list,int);
+						unsigned val = va_arg(list,unsigned);
 						if (force_sign && val>0) out.add_char('+');
 						auto temp = pfc::format_uint(val);
 						t_size len = strlen(temp);
@@ -124,7 +124,7 @@ namespace pfc {
 			}
 			else
 			{
-				out.add_char(*(fmt++));
+				out.add_byte(*(fmt++));
 			}
 		}
 	}

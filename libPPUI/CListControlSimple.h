@@ -92,8 +92,12 @@ public:
 	}
 	void RemoveItems( pfc::bit_array const & mask ) {
 		const auto oldCount = m_lines.size();
-		pfc::remove_mask_t( m_lines, mask );
-		this->OnItemsRemoved( mask, oldCount );
+		if (oldCount > 0) {
+			pfc::remove_mask_t(m_lines, mask);
+			if (m_lines.size() != oldCount) {
+				this->OnItemsRemoved(mask, oldCount);
+			}
+		}
 	}
 	void RemoveItem( size_t which ) {
 		RemoveItems( pfc::bit_array_one( which ) );

@@ -76,29 +76,29 @@ public:
 		CHAIN_MSG_MAP(TBaseClass)
 	END_MSG_MAP()
 public:
-	void ReloadData() {
+	void ReloadData() override {
 		TBaseClass::ReloadData();
 		AccItemLayoutChanged();
 	}
-	void ReloadItems(pfc::bit_array const & mask) {
+	void ReloadItems(pfc::bit_array const & mask) override {
 		TBaseClass::ReloadItems(mask);
 		AccReloadItems(mask);
 	}
 protected:
-	size_t AccGetItemCount() const {return this->GetItemCount();}
-	size_t AccGetFocusItem() const {return this->GetFocusItem();}
-	bool AccIsItemSelected(size_t index) const {return this->IsItemSelected(index);}
-	bool AccIsItemVisible(size_t index) const {
+	size_t AccGetItemCount() const override {return this->GetItemCount();}
+	size_t AccGetFocusItem() const override {return this->GetFocusItem();}
+	bool AccIsItemSelected(size_t index) const override {return this->IsItemSelected(index);}
+	bool AccIsItemVisible(size_t index) const override {
 		if (index >= AccGetItemCount()) return false;
 		return this->IsRectVisible(this->GetItemRect(index));
 	}
-	bool AccExecuteItemDefaultAction(size_t index) {if (index < AccGetItemCount()) {this->ExecuteDefaultAction(index);return true;} else return false;}
-	bool AccGetItemRect(size_t index, CRect & out) const {
+	bool AccExecuteItemDefaultAction(size_t index) override {if (index < AccGetItemCount()) {this->ExecuteDefaultAction2(index, ListItemAction::Accessibility);return true;} else return false;}
+	bool AccGetItemRect(size_t index, CRect & out) const override {
 		if (index >= AccGetItemCount()) return false;
 		out = this->GetItemRect(index);
 		return true;
 	}
-	size_t AccItemHitTest(CPoint const & pt) const {
+	size_t AccItemHitTest(CPoint const & pt) const override {
 		size_t item;
 		if (!this->ItemFromPoint(pt,item)) return SIZE_MAX;
 		return item;
@@ -148,7 +148,7 @@ protected:
 		}
 		bool rv = (ret.length() > 0);
 		if (rv) out = ret;
-		return ret;
+		return rv;
 	}
 
 	void AccGetItemNameAlt(size_t index, pfc::string_base & out) const {
@@ -218,7 +218,7 @@ protected:
 		return IsRectVisible(rc);
 	}
 	
-	size_t AccOtherHitTest(CPoint const & pt) const {
+	size_t AccOtherHitTest(CPoint const & pt) const override {
 		{
 			CPoint s(pt);
 			if (this->ClientToScreen(&s)) {
@@ -235,10 +235,10 @@ protected:
 		if (this->GroupHeaderFromPoint2(pt, groupBase)) return groupBase+1;
 		return SIZE_MAX;
 	}
-	bool AccIsOtherFocusable(size_t index) const {return index > 0;}
-	bool AccGetOtherDefaultAction(size_t index, pfc::string_base& out) const { (void)index; (void)out; return false; }
-	bool AccExecuteOtherDefaultAction(size_t index) { (void)index; return false; }
-	bool AccGetOtherRect(size_t index, CRect & out) const {
+	bool AccIsOtherFocusable(size_t index) const override {return index > 0;}
+	bool AccGetOtherDefaultAction(size_t index, pfc::string_base& out) const override { (void)index; (void)out; return false; }
+	bool AccExecuteOtherDefaultAction(size_t index) override { (void)index; return false; }
+	bool AccGetOtherRect(size_t index, CRect & out) const override {
 		if (index == 0) {
 			CRect rc, client;
 

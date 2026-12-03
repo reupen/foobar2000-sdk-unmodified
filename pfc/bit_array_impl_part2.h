@@ -10,9 +10,9 @@ namespace pfc {
 	public:
 		bit_array_var_impl( ) {}
 		bit_array_var_impl( const bit_array & source, size_t sourceCount);
-		bool get(t_size n) const;
-		t_size find(bool val,t_size start,t_ssize count) const;
-		void set(t_size n,bool val);
+		bool get(t_size n) const final;
+		t_size find(bool val,t_size start,t_ssize count) const final;
+		void set(t_size n,bool val) final;
 		void set(t_size n) {m_data += n;}
 		void unset(t_size n) {m_data -= n;}
 		t_size get_true_count() const {return m_data.get_count();}
@@ -31,8 +31,8 @@ namespace pfc {
 
 		void add( size_t n );
 
-		bool get(t_size n) const;
-		t_size find(bool val,t_size start,t_ssize count) const;
+		bool get(t_size n) const final;
+		t_size find(bool val,t_size start,t_ssize count) const final;
 
 		void presort();
 

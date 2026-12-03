@@ -22,9 +22,12 @@ namespace pfc {
 		mem_block const & operator=( mem_block && other ) noexcept { move(other); return *this; }
 
 		void set(const void* ptr, size_t size) {set_data_fromptr(ptr, size); }
-		void set_data_fromptr(const void* p, size_t size) { resize(size); memcpy(ptr(), p, size); 
+		void set_data_fromptr(const void* p, size_t size) {
+            PFC_ASSERT(!isPtrOwned(p));
+            resize(size); memcpy(ptr(), p, size);
 		}
 		void append_fromptr(const void* p, size_t size) {
+            PFC_ASSERT(!isPtrOwned(p));
 			const size_t base = this->size();
 			resize(base + size);
 			memcpy((uint8_t*)ptr() + base, p, size);
@@ -52,6 +55,11 @@ namespace pfc {
 		static mem_block withData(const void* ptr, size_t size) {
 			mem_block ret; ret.set(ptr, size); return ret;
 		}
+        
+        bool isPtrOwned(const void * ptr) const noexcept {
+            auto p = (const uint8_t*) ptr;
+            return p != nullptr && p >= (const uint8_t*) data() && p <= (const uint8_t*) data() + size();
+        }
 	private:
 		struct noinit {}; mem_block(noinit) {}
 		void _clear() noexcept { m_ptr = nullptr; m_size = 0; }

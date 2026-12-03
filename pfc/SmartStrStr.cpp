@@ -188,7 +188,7 @@ const wchar_t * SmartStrStr::strStrEndW(const wchar_t * pString, const wchar_t *
 
 static bool wordBeginsHere(const char* base, size_t offset) {
 	if (offset == 0) return true;
-	for (size_t len = 1; len <= offset && len <= 6; --len) {
+	for (size_t len = 1; len <= offset && len <= 6; ++len) {
 		unsigned c;
 		if (pfc::utf8_decode_char(base + offset - len, c) == len) {
 			return !SmartStrStr::isWordChar(c);
@@ -367,7 +367,7 @@ SmartStrStr& SmartStrStr::global() {
 
 std::string SmartStrFilter::unquote(std::string&& arg) {
 	constexpr auto q = '\"';
-	if (strchr(arg.c_str(), q)) return std::move(arg);
+    if (arg.find(q) == arg.npos) return std::move(arg);
 	std::string ret;
 	ret.reserve(arg.size());
 	for (auto c : arg) if (c != q) ret.push_back(c);

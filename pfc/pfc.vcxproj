@@ -880,6 +880,7 @@
     <ClInclude Include="splitString.h" />
     <ClInclude Include="splitString2.h" />
     <ClInclude Include="stdsort.h" />
+    <ClInclude Include="stop_token_lite.h" />
     <ClInclude Include="string-compare.h" />
     <ClInclude Include="string-conv-lite.h" />
     <ClInclude Include="string-interface.h" />
@@ -903,6 +904,7 @@
     <ClInclude Include="weakRef.h" />
     <ClInclude Include="wildcard.h" />
     <ClInclude Include="win-objects.h" />
+    <ClInclude Include="win32_op.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="audio_math.cpp" />
@@ -1212,6 +1214,7 @@
     </ClCompile>
     <ClCompile Include="wildcard.cpp" />
     <ClCompile Include="win-objects.cpp" />
+    <ClCompile Include="win32_op.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="pfc-license.txt" />

@@ -26,7 +26,7 @@ namespace pfc {
 		killSwitchRef_t m_ks;
 	};
 	
-	killSwitchRef killSwitchMake() {
+	inline killSwitchRef killSwitchMake() {
 		return std::make_shared<killSwitchData_t>();
 	}
 }

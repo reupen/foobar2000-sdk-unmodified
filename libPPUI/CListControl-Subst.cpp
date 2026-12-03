@@ -21,6 +21,7 @@ static constexpr int I_IMAGEREALLYNONE = -3;
 namespace {
 
 	static int safeFillText(wchar_t* psz, int cch, pfc::wstringLite const& text) {
+		if (cch < 1) return 0;
 		int len = (int)text.length();
 		int lim = cch - 1;
 		if (len > lim) len = lim;
@@ -1125,10 +1126,11 @@ namespace {
 		LRESULT OnGetGroupInfoByIndex(UINT, WPARAM wp, LPARAM lp) {
 			size_t idx = (size_t)wp;
 			LVGROUP* out = (LVGROUP*)lp;
+			BOOL rv = FALSE;
 			if (idx < m_groups.size()) {
-				getGroupInfo(m_groups[idx], out);
+				getGroupInfo(m_groups[idx], out); rv = TRUE;
 			}
-			return FALSE;
+			return rv;
 		}
 		LRESULT OnRemoveAllGroups(UINT, WPARAM, LPARAM) {
 			m_groups.clear(); return 0;
@@ -1175,6 +1177,19 @@ namespace {
 			}
 			if (pItem->mask & LVIF_PARAM) {
 				pItem->lParam = GetItemParam(pItem->iItem);
+			}
+			if (pItem->mask & LVIF_STATE) {
+				pItem->state = GetItemState(pItem->iItem) & pItem->stateMask;
+			}
+			if (pItem->mask & LVIF_GROUPID) {
+				int LVGroupID = I_GROUPIDNONE;
+				const auto GroupID = GetItemGroup(pItem->iItem);
+				for (auto& walk : m_groups) {
+					if (walk.GroupID == GroupID) {
+						LVGroupID = walk.LVGroupID; break;
+					}
+				}
+				pItem->iGroupId = LVGroupID;
 			}
 			
 			return TRUE;
@@ -1455,8 +1470,15 @@ namespace {
 			__super::OnSelectionChanged(affected, status);
 			notifyParent(LBN_SELCHANGE);
 		}
+		void ExecuteDefaultAction2(size_t idx, Action a) override {
+			std::ignore = idx;
+			if (a == Action::DoubleClick) {
+				notifyParent(LBN_DBLCLK);
+			}
+		}
 		void ExecuteDefaultAction(size_t idx) override {
-			(void)idx;
+			// Obsolete
+			std::ignore = idx;
 			notifyParent(LBN_DBLCLK);
 		}
 
@@ -1574,20 +1596,24 @@ namespace {
 		LRESULT OnFindString(UINT, WPARAM wp, LPARAM lp) {
 			auto str = importString(lp);
 			const auto total = m_content.size();
-			size_t first = (size_t)(wp + 1) % total;
-			for (size_t walk = 0; walk < total; ++walk) {
-				size_t at = (first + walk) % total;
-				if (pfc::string_has_prefix_i(m_content[at].text, str)) return (LRESULT)at;
+			if (total > 0) {
+				size_t first = (size_t)(wp + 1) % total;
+				for (size_t walk = 0; walk < total; ++walk) {
+					size_t at = (first + walk) % total;
+					if (pfc::string_has_prefix_i(m_content[at].text, str)) return (LRESULT)at;
+				}
 			}
 			return LB_ERR;
 		}
 		LRESULT OnFindStringExact(UINT, WPARAM wp, LPARAM lp) {
 			auto str = importString(lp);
 			const auto total = m_content.size();
-			size_t first = (size_t)(wp + 1) % total;
-			for (size_t walk = 0; walk < total; ++walk) {
-				size_t at = (first + walk) % total;
-				if (pfc::stringEqualsI_utf8(m_content[at].text, str)) return (LRESULT)at;
+			if (total > 0) {
+				size_t first = (size_t)(wp + 1) % total;
+				for (size_t walk = 0; walk < total; ++walk) {
+					size_t at = (first + walk) % total;
+					if (pfc::stringEqualsI_utf8(m_content[at].text, str)) return (LRESULT)at;
+				}
 			}
 			return LB_ERR;
 		}

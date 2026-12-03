@@ -14,8 +14,7 @@ namespace pfc {
 		{
 		}
 
-		bool get(t_size n) const
-		{
+		bool get(t_size n) const final {
 			if (n<count) return !!data[n];
 			else return after;
 		}
@@ -33,12 +32,12 @@ namespace pfc {
 		{
 		}
 
-		bool get(t_size n) const {
+		bool get(t_size n) const final {
 			if (n<count) return !!data[n];
 			else return after;
 		}
 
-		void set(t_size n,bool val) {
+		void set(t_size n,bool val) final {
 			if (n<count) data[n] = !!val;
 		}
 	};
@@ -54,8 +53,7 @@ namespace pfc {
 	public:
 		bit_array_range(t_size first,t_size count,bool p_state = true) : begin(first), end(first+count), state(p_state) {}
 	
-		bool get(t_size n) const
-		{
+		bool get(t_size n) const final {
 			bool rv = n>=begin && n<end;
 			if (!state) rv = !rv;
 			return rv;
@@ -69,7 +67,7 @@ namespace pfc {
 		const bit_array & a1, & a2;
 	public:
 		bit_array_and(const bit_array & p_a1, const bit_array & p_a2) : a1(p_a1), a2(p_a2) {}
-		bool get(t_size n) const {return a1.get(n) && a2.get(n);}
+		bool get(t_size n) const final {return a1.get(n) && a2.get(n);}
 	};
 
 	//! Combines two arrays using the OR logical operator. \n
@@ -79,7 +77,7 @@ namespace pfc {
 		const bit_array & a1, & a2;
 	public:
 		bit_array_or(const bit_array & p_a1, const bit_array & p_a2) : a1(p_a1), a2(p_a2) {}
-		bool get(t_size n) const {return a1.get(n) || a2.get(n);}
+		bool get(t_size n) const final {return a1.get(n) || a2.get(n);}
 	};
 
 	//! Combines two arrays using the XOR logical operator. \n
@@ -89,8 +87,7 @@ namespace pfc {
 		const bit_array & a1, & a2;
 	public:
 		bit_array_xor(const bit_array & p_a1, const bit_array & p_a2) : a1(p_a1), a2(p_a2) {}
-		bool get(t_size n) const
-		{
+		bool get(t_size n) const final {
 			bool v1 = a1.get(n), v2 = a2.get(n);
 			return (v1 && !v2) || (!v1 && v2);
 		}
@@ -103,26 +100,23 @@ namespace pfc {
 		const bit_array & a1;
 	public:
 		bit_array_not(const bit_array & p_a1) : a1(p_a1) {}
-		bool get(t_size n) const {return !a1.get(n);}
-		t_size find(bool val,t_size start,t_ssize count) const
-		{return a1.find(!val,start,count);}
+		bool get(t_size n) const final {return !a1.get(n);}
+		t_size find(bool val,t_size start,t_ssize count) const final  {return a1.find(!val,start,count);}
 
 	};
 
 	class bit_array_true : public bit_array
 	{
 	public:
-		bool get(t_size) const {return true;}
-		t_size find(bool val,t_size start,t_ssize count) const
-		{return val ? start : start+count;}
+		bool get(t_size) const final {return true;}
+		t_size find(bool val,t_size start,t_ssize count) const final {return val ? start : start+count;}
 	};
 
 	class bit_array_false : public bit_array
 	{
 	public:
-		bool get(t_size) const {return false;}
-		t_size find(bool val,t_size start,t_ssize count) const
-		{return val ? start+count : start;}
+		bool get(t_size) const final {return false;}
+		t_size find(bool val,t_size start,t_ssize count) const final {return val ? start+count : start;}
 	};
 
 	class bit_array_val : public bit_array
@@ -130,9 +124,8 @@ namespace pfc {
 		bool val;
 	public:
 		bit_array_val(bool v) : val(v) {}
-		bool get(t_size) const {return val;}
-		t_size find(bool p_val,t_size start,t_ssize count) const
-		{return val==p_val ? start : start+count;}
+		bool get(t_size) const final {return val;}
+		t_size find(bool p_val,t_size start,t_ssize count) const final {return val==p_val ? start : start+count;}
 	};
 
 	class bit_array_one : public bit_array
@@ -140,9 +133,9 @@ namespace pfc {
 		t_size val;
 	public:
 		bit_array_one(t_size p_val) : val(p_val) {}
-		virtual bool get(t_size n) const {return n==val;}
+		bool get(t_size n) const final {return n==val;}
 
-		virtual t_size find(bool p_val, t_size start, t_ssize count) const;
+		t_size find(bool p_val, t_size start, t_ssize count) const final;
 	};
 
 	//! Generic variable bit_array implementation. \n
@@ -176,9 +169,9 @@ namespace pfc {
 		bit_array_bittable() : m_count() {}
 
 		
-		void set(t_size n, bool val);
+		void set(t_size n, bool val) final;
 
-		bool get(t_size n) const;
+		bool get(t_size n) const final;
 
 		size_t size() const {return m_count;}
 	};
@@ -189,7 +182,7 @@ namespace pfc {
 	class bit_array_order_changed : public bit_array {
 	public:
 		bit_array_order_changed(const t_size * p_order) : m_order(p_order) {}
-		bool get(t_size n) const
+		bool get(t_size n) const final
 		{
 			return m_order[n] != n;
 		}

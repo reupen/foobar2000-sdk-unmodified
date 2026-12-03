@@ -1,4 +1,5 @@
-#include "stdafx.h"
+#include "pfc-lite.h"
+#include "pfc.h"
 #include "win32_op.h"
 #include <assert.h>
 

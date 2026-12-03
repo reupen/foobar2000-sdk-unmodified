@@ -156,20 +156,20 @@ namespace pfc {
 		inline const string_fixed_t<max_length> & operator=(const string_fixed_t<max_length> & p_source) {set_string(p_source);return *this;}
 		inline const string_fixed_t<max_length> & operator=(const char * p_source) {set_string(p_source);return *this;}
 
-		char * lock_buffer(t_size p_requested_length) {
-			if (p_requested_length >= max_length) return NULL;
+		char * lock_buffer(t_size p_requested_length) final {
+			if (p_requested_length > max_length) return nullptr;
 			memset(m_data,0,sizeof(m_data));
 			return m_data;
 		}
-		void unlock_buffer() {
+		void unlock_buffer() final {
 			m_length = strlen(m_data);
 		}
 
 		inline operator const char * () const {return m_data;}
 		
-		const char * get_ptr() const {return m_data;}
+		const char * get_ptr() const final {return m_data;}
 
-		void add_string(const char * ptr,t_size len) {
+		void add_string(const char * ptr,t_size len) final {
 			len = strlen_max(ptr,len);
 			if (m_length + len < m_length || m_length + len > max_length) throw pfc::exception_overflow();
 			for(t_size n=0;n<len;n++) {
@@ -177,14 +177,14 @@ namespace pfc {
 			}
 			m_data[m_length] = 0;
 		}
-		void truncate(t_size len) {
+		void truncate(t_size len) final {
 			if (len > max_length) len = max_length;
 			if (m_length > len) {
 				m_length = len;
 				m_data[len] = 0;
 			}
 		}
-		t_size get_length() const {return m_length;}
+		t_size get_length() const final {return m_length;}
 	private:
 		inline void init() {
 			PFC_STATIC_ASSERT(max_length>1);
@@ -245,7 +245,7 @@ namespace pfc {
 	string8 format_float(double p_val,unsigned p_width = 0,unsigned p_prec = 7);
 
 	struct format_int_t {
-		char m_buffer[64] = {};
+		char m_buffer[65] = {}; // meant to fit uint64_t in binary
 		inline const char* c_str() const { return m_buffer; }
 		inline const char* get_ptr() const { return m_buffer; }
 		inline operator const char* () const { return c_str(); }
@@ -343,14 +343,14 @@ namespace pfc {
 	class string_base_ref : public string_base {
 	public:
 		string_base_ref(const char * ptr) : m_ptr(ptr), m_len(strlen(ptr)) {}
-		const char * get_ptr() const {return m_ptr;}
-		t_size get_length() const {return m_len;}
+		const char * get_ptr() const final {return m_ptr;}
+		t_size get_length() const final {return m_len;}
 	private:
-		void add_string(const char *,t_size) {throw pfc::exception_not_implemented();}
-		void set_string(const char *,t_size) {throw pfc::exception_not_implemented();}
-		void truncate(t_size) {throw pfc::exception_not_implemented();}
-		char * lock_buffer(t_size) {throw pfc::exception_not_implemented();}
-		void unlock_buffer() {throw pfc::exception_not_implemented();}
+		void add_string(const char *,t_size) final {throw pfc::exception_not_implemented();}
+		void set_string(const char *,t_size) final {throw pfc::exception_not_implemented();}
+		void truncate(t_size) final {throw pfc::exception_not_implemented();}
+		char * lock_buffer(t_size) final {throw pfc::exception_not_implemented();}
+		void unlock_buffer() final {throw pfc::exception_not_implemented();}
 	private:
 		const char * const m_ptr;
 		t_size const m_len;

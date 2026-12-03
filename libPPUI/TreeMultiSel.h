@@ -378,7 +378,7 @@ public:
 		}
 	}
 	void SelectItem(HTREEITEM item) {
-		if (!IsItemSelected(item)) {
+		if (item != NULL && !IsItemSelected(item)) {
 			m_selection.insert(item); UpdateItem(item);
 		}
 	}

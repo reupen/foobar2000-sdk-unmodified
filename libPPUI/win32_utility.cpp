@@ -210,7 +210,7 @@ pfc::string8 EscapeTooltipText(const char * src)
 }
 
 bool IsMenuNonEmpty(HMENU menu) {
-	unsigned n, m = GetMenuItemCount(menu);
+	int n, m = GetMenuItemCount(menu);
 	for (n = 0; n < m; n++) {
 		if (GetSubMenu(menu, n)) return true;
 		if (!(GetMenuState(menu, n, MF_BYPOSITION)&MF_SEPARATOR)) return true;

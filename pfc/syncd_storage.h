@@ -32,35 +32,35 @@ private:
 	t_object m_object;
 };
 
-// Read/write lock guarded object store for safe concurrent access
+// Object store for safe concurrent access
 // With 'has changed since last read' flag
 template<typename t_object>
 class syncd_storage_flagged {
 private:
 	typedef syncd_storage_flagged<t_object> t_self;
 public:
-	syncd_storage_flagged() : m_changed_flag(false) {}
+    syncd_storage_flagged() {}
 	template<typename t_source>
 	syncd_storage_flagged(const t_source & p_source, bool initChanged = false) : m_changed_flag(initChanged), m_object(p_source) {}
 	void set_changed(bool p_flag = true) {
-		inWriteSync(m_sync);
+        PFC_INSYNC(m_sync);
 		m_changed_flag = p_flag;
 	}
 	template<typename t_source>
 	void set(t_source && p_in) {
-		inWriteSync(m_sync);
+        PFC_INSYNC(m_sync);
 		m_object = std::forward<t_source>(p_in);
 		m_changed_flag = true;
 	}
 	bool has_changed() const {
 		// No point in locking here
-		// inReadSync(m_sync);
+		// PFC_INSYNC(m_sync);
 		return m_changed_flag;
 	}
-	t_object peek() const {inReadSync(m_sync); return m_object;}
+	t_object peek() const {PFC_INSYNC(m_sync); return m_object;}
 	template<typename t_destination>
 	bool get_if_changed(t_destination & p_out) {
-		inReadSync(m_sync);
+        PFC_INSYNC(m_sync);
 		if (m_changed_flag) {
 			p_out = m_object;
 			m_changed_flag = false;
@@ -70,19 +70,19 @@ public:
 		}
 	}
 	t_object get() {
-		inReadSync(m_sync);
+        PFC_INSYNC(m_sync);
 		m_changed_flag = false;
 		return m_object;
 	}
 	t_object get( bool & bHasChanged ) {
-		inReadSync(m_sync);
+        PFC_INSYNC(m_sync);
 		bHasChanged = m_changed_flag;
 		m_changed_flag = false;
 		return m_object;
 	}
 	template<typename t_destination>
 	void get(t_destination & p_out) {
-		inReadSync(m_sync);
+        PFC_INSYNC(m_sync);
 		p_out = m_object;
 		m_changed_flag = false;
 	}
@@ -91,7 +91,7 @@ public:
 
 	template<typename arg_t>
 	bool compare_and_set(arg_t&& arg) {
-		inWriteSync(m_sync);
+		PFC_INSYNC(m_sync);
 		bool ret = false;
 		if (arg != m_object) {
 			m_object = std::forward<arg_t>(arg);
@@ -101,8 +101,8 @@ public:
 		return ret;
 	}
 private:
-	mutable volatile bool m_changed_flag;
-	mutable ::pfc::readWriteLock m_sync;
+	volatile bool m_changed_flag = false;
+	mutable ::pfc::mutex m_sync; // no point in readWriteLock, this class is specifically meant for one reader that polls if changed
 	t_object m_object;
 };
 

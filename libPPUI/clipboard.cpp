@@ -22,7 +22,7 @@ namespace ClipboardHelper {
 		}
 	}
 	void SetRaw(UINT format,const void * data, t_size size) {
-		HANDLE buffer = GlobalAlloc(GMEM_DDESHARE,size);
+		HANDLE buffer = GlobalAlloc(GMEM_DDESHARE|GMEM_MOVEABLE,size);
 		if (buffer == NULL) throw std::bad_alloc();
 		try {
 			CGlobalLockScope lock(buffer);
@@ -32,7 +32,12 @@ namespace ClipboardHelper {
 			GlobalFree(buffer); throw;
 		}
 
-		WIN32_OP(SetClipboardData(format,buffer) != NULL);
+		SetLastError(NO_ERROR);
+		if (SetClipboardData(format,buffer) == NULL) {
+			auto code = GetLastError();
+			GlobalFree(buffer);
+			throw exception_win32(code);
+		}
 	}
 	void SetString(const char * in) {
 		pfc::stringcvt::string_os_from_utf8 temp(in);

@@ -32,9 +32,6 @@
     <ClInclude Include="CButtonLite.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="win32_op.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="win32_utility.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -215,6 +212,9 @@
     <ClInclude Include="WindowsImagingVsGdiplus.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="win32_op.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -224,9 +224,6 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CMiddleDragImpl.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="win32_op.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="win32_utility.cpp">

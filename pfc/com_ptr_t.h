@@ -26,9 +26,9 @@ namespace pfc {
 		inline ~com_ptr_t() noexcept {_COM_Release(m_ptr);}
 		
 		inline void copy(T * p_ptr) noexcept {
+            _COM_AddRef(p_ptr);
 			_COM_Release(m_ptr);
 			m_ptr = p_ptr;
-			_COM_AddRef(m_ptr);
 		}
 
 		template<typename source> inline void copy(const com_ptr_t<source> & p_source) noexcept {copy(p_source.get_ptr());}

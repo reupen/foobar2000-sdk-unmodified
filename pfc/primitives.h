@@ -57,7 +57,7 @@ namespace pfc {
 
 		const char* what() const throw() {return m_message != NULL ? m_message : "unnamed exception";}
 
-		const t_self & operator=(const t_self & p_source) {set_message(p_source.m_message);}
+        const t_self & operator=(const t_self & p_source) {set_message(p_source.m_message); return *this;}
 
 		~__exception_with_message_t() throw() {cleanup();}
 

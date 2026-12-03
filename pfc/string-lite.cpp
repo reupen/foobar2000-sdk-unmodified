@@ -6,10 +6,15 @@ namespace pfc {
 	const unsigned alloc_minimum = 128;
 
 	void stringLite::add_string(const char* p_string, t_size p_string_size) {
-		add_string_nc(p_string, strlen_max(p_string, p_string_size));
+		if (isPtrOwned(p_string)) {
+			*this += stringLite(p_string, p_string_size);
+		} else {
+			add_string_nc(p_string, strlen_max(p_string, p_string_size));
+		}
 	}
 
 	void stringLite::add_string_nc(const char* ptr, size_t length) {
+        PFC_ASSERT( !isPtrOwned(ptr) );
 		if (length > 0) {
 			const size_t base = m_length;
 			const size_t newLen = base + length;
@@ -24,10 +29,15 @@ namespace pfc {
 	}
 
 	void stringLite::set_string(const char* p_string, t_size p_length) {
-		set_string_nc(p_string, strlen_max(p_string, p_length));
+		if (isPtrOwned(p_string)) {
+			*this = stringLite(p_string, p_length);
+		} else {
+			set_string_nc(p_string, strlen_max(p_string, p_length));
+		}
 	}
 
 	void stringLite::set_string_nc(const char* ptr, size_t length) {
+        PFC_ASSERT( !isPtrOwned(ptr) );
 		if (length > 0) {
 			makeRoom(length);
 			auto p = (char*)m_mem.ptr();
@@ -71,15 +81,19 @@ namespace pfc {
 		if (!m_noShrink && m_mem.size() > alloc_minimum) m_mem.clear();
 	}
 	void stringLite::copy(stringLite const& other) {
-		set_string_nc(other.m_ptr, other.m_length);
-		// m_noShrink deliberately NOT transferred
+		if (&other != this) {
+			set_string_nc(other.m_ptr, other.m_length);
+			// m_noShrink deliberately NOT transferred
+		}
 	}
 	void stringLite::move(stringLite& other) noexcept {
-		m_ptr = other.m_ptr;
-		m_length = other.m_length;
-		m_mem = std::move(other.m_mem);
-		m_noShrink = other.m_noShrink;
-		other._clear();
+		if (&other != this) {
+			m_ptr = other.m_ptr;
+			m_length = other.m_length;
+			m_mem = std::move(other.m_mem);
+			m_noShrink = other.m_noShrink;
+			other._clear();
+		}
 	}
 	void stringLite::_clear() noexcept {
 		m_ptr = "";

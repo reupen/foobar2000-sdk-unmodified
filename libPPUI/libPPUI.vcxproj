@@ -604,7 +604,6 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release-Static|ARM64EC'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="TypeFind.cpp" />
-    <ClCompile Include="win32_op.cpp" />
     <ClCompile Include="win32_utility.cpp" />
     <ClCompile Include="wtl-pp.cpp" />
   </ItemGroup>

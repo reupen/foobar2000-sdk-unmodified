@@ -221,8 +221,8 @@ namespace pfc {
 	}
 	template<bool IsBigEndian,typename TInt>
 	inline void encode_endian(t_uint8 * p_buffer,TInt p_in) {
-		if (IsBigEndian) encode_big_endian(p_in,p_buffer);
-		else encode_little_endian(p_in,p_buffer);
+		if (IsBigEndian) encode_big_endian(p_buffer, p_in);
+		else encode_little_endian(p_buffer, p_in);
 	}
 
 

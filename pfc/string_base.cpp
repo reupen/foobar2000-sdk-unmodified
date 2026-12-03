@@ -315,14 +315,21 @@ static double pfc_string_to_float_internal(const char * src) noexcept
 
 	if (*src=='-') {neg = true;src++;}
 	else if (*src=='+') src++;
-	
+    bool overflow = false;
 	while(*src)
 	{
 		if (*src>='0' && *src<='9')
 		{
-			int d = *src - '0';
-			val = val * 10 + d;
-			if (got_dot) div--;
+            if (!overflow) {
+                int d = *src - '0';
+				if ( val > (INT64_MAX-d)/10) {
+					overflow = true;
+				} else {
+					val = val * 10 + d;
+				}
+            }
+            if (overflow) ++div;
+			if (got_dot) --div;
 			src++;
 		}
 		else if (*src=='.' || *src==',')
@@ -431,7 +438,7 @@ int strcmp_nc(const char* p1, size_t n1, const char * p2, size_t n2) noexcept {
 		else if (idx == n1) return -1;//end of param1
 		else if (idx == n2) return 1;//end of param2
 
-		char c1 = p1[idx], c2 = p2[idx];
+		uint8_t c1 = (uint8_t)p1[idx], c2 = (uint8_t)p2[idx];
 		if (c1<c2) return -1;
 		else if (c1>c2) return 1;
 		
@@ -1042,7 +1049,7 @@ bool string_base::limit_length(t_size length_in_chars,const char * append)
 	bool rv = false;
 	const char * base = get_ptr(), * ptr = base;
 	while(length_in_chars && utf8_advance(ptr)) length_in_chars--;
-	if (length_in_chars==0)
+	if (length_in_chars==0 && *ptr)
 	{
 		truncate(ptr-base);
 		add_string(append);
@@ -1083,7 +1090,7 @@ size_t string_base::replace_string_ex (string_base & temp, const char * replace,
     const char * const source = this->get_ptr();
     bool clear = false;
     const size_t replaceLen = strlen( replace );
-    for(;;) {
+    if ( replaceLen > 0 ) for(;;) {
         const char * ptr = strstr( source + walk, replace );
         if (ptr == NULL) {
             // end
@@ -1260,9 +1267,8 @@ void string_base::fix_dir_separator(char c) {
     }
     bool string_has_suffix_i( const char * string, const char * suffix ) {
         for(;;) {
-            if (*string == 0) return false;
             if (stringEqualsI_utf8( string, suffix )) return true;
-            if (!utf8_advance(string)) return false;
+            if (*string == 0 || !utf8_advance(string)) return false;
         }
     }
 

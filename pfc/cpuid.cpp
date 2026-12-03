@@ -47,7 +47,11 @@ namespace pfc {
 					if ((buffer[2]&(1<<20)) == 0) return false;
 				}
 				if (p_value & CPU_HAVE_AVX) {
-					if ((buffer[2] & (1 << 28)) == 0) return false;
+					// CPU must support AVX (bit 28) and the OS must have enabled XSAVE (bit 27), so that xgetbv is legal
+					constexpr int avxAndOsxsave = (1 << 28) | (1 << 27);
+					if ((buffer[2] & avxAndOsxsave) != avxAndOsxsave) return false;
+					// The OS must save and restore XMM (bit 1) and YMM (bit 2) state across context switches
+					if ((_xgetbv(0) & 6) != 6) return false;
 				}
 			}
 			return true;

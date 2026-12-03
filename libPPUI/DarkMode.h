@@ -108,13 +108,11 @@ namespace DarkMode {
 			m_apply.push_back([arg, this] { arg->SetDark(m_param); });
 			m_cleanup.push_back([arg] { delete arg; });
 		}
-		void addOp(std::function<void()> f) { f(); m_apply.push_back(f); }
+		void addOp(std::function<void()> && f) { f(); m_apply.push_back(std::move(f)); }
+		void addCleanup(std::function<void()>&& f) { m_cleanup.push_back(std::move(f)); }
 		param_t m_param;
 		
 		std::list<std::function<void()> > m_apply;
 		std::list<std::function<void()> > m_cleanup;
-
-		void flushMoveToBack();
-		std::list<HWND> m_lstMoveToBack;
 	}; 
 }

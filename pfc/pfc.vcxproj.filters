@@ -97,6 +97,9 @@
     <ClCompile Include="filetimetools.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="win32_op.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="alloc.h">
@@ -355,6 +358,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="iterators2.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="stop_token_lite.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="win32_op.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

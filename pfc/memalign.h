@@ -79,7 +79,7 @@ namespace pfc {
 	template<typename obj_t, unsigned alignBytes = 16>
 	class mem_block_aligned_incremental_t {
 	public:
-		typedef mem_block_aligned_t<obj_t, alignBytes> self_t;
+		typedef mem_block_aligned_incremental_t<obj_t, alignBytes> self_t;
 		
 		void resize(size_t s) {
 			if (s > m.size()) {

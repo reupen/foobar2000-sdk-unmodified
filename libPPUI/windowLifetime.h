@@ -28,16 +28,18 @@ namespace PP {
 	ctrl_t * replaceDialogCtrl(CWindow wndDialog, UINT replaceControlID) {
 		CWindow wndReplace = wndDialog.GetDlgItem(replaceControlID);
 		ATLASSERT(wndReplace != NULL);
+		if (wndReplace == NULL) return nullptr;
 		CRect rc;
-		CWindow wndPrev = wndDialog.GetNextDlgTabItem(wndReplace, TRUE);
 		WIN32_OP_D(wndReplace.GetWindowRect(&rc));
 		WIN32_OP_D(wndDialog.ScreenToClient(rc));
 		CString text;
 		wndReplace.GetWindowText(text);
-		WIN32_OP_D(wndReplace.DestroyWindow());
 		auto ctrl = newWindowObj<ctrl_t>();
-		WIN32_OP_D(ctrl->Create(wndDialog, &rc, text, 0, 0, replaceControlID));
-		if (wndPrev != NULL) ctrl->SetWindowPos(wndPrev, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
+		if (!ctrl->Create(wndDialog, &rc, text, 0, 0, replaceControlID)) {
+			PFC_ASSERT(!"???"); return nullptr; // already freed!
+		}
+		WIN32_OP_D(ctrl->SetWindowPos(wndReplace, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE));
+		WIN32_OP_D(wndReplace.DestroyWindow());
 		ctrl->SetFont(wndDialog.GetFont());
 		return ctrl;
 	}

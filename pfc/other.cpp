@@ -393,7 +393,7 @@ namespace pfc {
 #ifdef __ANDROID__
             if ((ptr = memalign( alignBytes, s )) == NULL) throw std::bad_alloc();
 #else
-            if (posix_memalign( &ptr, alignBytes, s ) < 0) throw std::bad_alloc();
+            if (posix_memalign( &ptr, alignBytes, s ) != 0) throw std::bad_alloc();
 #endif
             if (m_ptr != NULL) {
                 memcpy( ptr, m_ptr, min_t<size_t>( m_size, s ) );
@@ -414,7 +414,7 @@ namespace pfc {
 #ifdef __ANDROID__
         if ((ptr = memalign( alignBytes, s )) == NULL) throw std::bad_alloc();
 #else
-        if (posix_memalign( &ptr, alignBytes, s ) < 0) throw std::bad_alloc();
+        if (posix_memalign( &ptr, alignBytes, s ) != 0) throw std::bad_alloc();
 #endif
 #endif
         return ptr;
@@ -433,82 +433,18 @@ namespace pfc {
 #include "once.h"
 
 namespace pfc {
-#if PFC_CUSTOM_ONCE_FLAG
-    static pfc::once_flag_lite g_onceGuardGuard;
-    static mutex * g_onceGuard;
-    
-    static mutex & onceGuard() {
-        call_once(g_onceGuardGuard, [] {
-            g_onceGuard = new mutex();
-        } );
-        return * g_onceGuard;
-    }
-    
-    void call_once( once_flag & flag, std::function<void () > work ) {
-        
-        if ( flag.done ) return;
-        
-        mutex & guard = onceGuard();
+    void call_once_slow( once_flag_lite & flag, std::function<void ()> work ) {
         for ( ;; ) {
-            std::shared_ptr<pfc::event> waitFor;
-            {
-                insync(guard);
-                if ( flag.done ) {
-                    PFC_ASSERT( ! flag.inProgress );
-                    return;
-                }
-                if ( flag.inProgress ) {
-                    if ( ! flag.waitFor ) flag.waitFor = std::make_shared< event > ();
-                    waitFor = flag.waitFor;
-                } else {
-                    flag.inProgress = true;
-                }
-            }
-            
-            if ( waitFor ) {
-                waitFor->wait_for( -1 );
-                continue;
-            }
-            
-            try {
-                work();
-            } catch(...) {
-                insync( guard );
-                PFC_ASSERT( ! flag.done );
-                PFC_ASSERT( flag.inProgress );
-                flag.inProgress = false;
-                if ( flag.waitFor ) {
-                    flag.waitFor->set_state( true );
-                    flag.waitFor.reset();
-                }
-                throw;
-            }
-            
-            // succeeded
-            insync( guard );
-            PFC_ASSERT( ! flag.done );
-            PFC_ASSERT( flag.inProgress );
-            flag.inProgress = false;
-            flag.done = true;
-            if ( flag.waitFor ) {
-                flag.waitFor->set_state( true );
-                flag.waitFor.reset();
-            }
-            return;
-        }
-    }
-#endif
-    void call_once( once_flag_lite & flag, std::function<void ()> work ) {
-        for ( ;; ) {
-            if ( flag.done ) return;
-            if (! threadSafeInt::exchangeHere(flag.guard, 1)) {
+            // acquire pairs with the release store below, so work()'s results are visible once done is seen
+            if ( flag.done.load(std::memory_order_acquire) ) return;
+            if (! flag.guard.exchange(true, std::memory_order_acquire)) {
                 try {
                     work();
                 } catch(...) {
-                    flag.guard = 0;
+                    flag.guard.store(false, std::memory_order_release);
                     throw;
                 }
-                flag.done = true;
+                flag.done.store(true, std::memory_order_release);
                 return;
             }
             yield();

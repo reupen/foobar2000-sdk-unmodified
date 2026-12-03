@@ -2,12 +2,9 @@
 #include "sort.h"
 #include "sort2.h"
 #include "bit_array_impl.h"
-#include "ref_counter.h"
 
-#if defined(_M_IX86) || defined(_M_IX64)
-#include <intrin.h>
-#define PFC_HAVE_RDTSC
-#endif
+#include <random>
+#include <atomic>
 
 namespace pfc {
 
@@ -99,12 +96,12 @@ public:
 	}
 
 
-	int compare(t_size p_index1, t_size p_index2) const
+	int compare(t_size p_index1, t_size p_index2) const final
 	{
 		return m_comp(m_base + p_index1 * m_width, m_base + p_index2 * m_width);
 	}
 	
-	void swap(t_size p_index1, t_size p_index2)
+	void swap(t_size p_index1, t_size p_index2) final
 	{
 		m_swap(m_base + p_index1 * m_width, m_base + p_index2 * m_width, m_width);
 	}
@@ -143,40 +140,31 @@ inline static void _sort_2elem_helper(pfc::sort_callback & p_callback,t_size & p
 }
 
 
-#ifdef PFC_HAVE_RDTSC
-static inline t_uint64 uniqueVal() {return __rdtsc();}
-#else
-static counter uniqueValCounter;
-static counter::t_val uniqueVal() {
+static std::atomic_uint64_t uniqueValCounter;
+static uint64_t uniqueVal() {
     return ++uniqueValCounter;
 }
-#endif
 
-static t_size myrand(t_size count) {
-    const uint64_t rm = (uint64_t)RAND_MAX + 1;
-    uint64_t m = 1;
-    uint64_t v = 0;
-    for(;;) {
-        v += rand() * m;
-        m *= rm;
-        if (m >= count) break;
-    }
-    v ^= uniqueVal();
-	return (t_size)(v % count);
+using rand_t = std::default_random_engine;
+
+static t_size myrand(t_size count, rand_t & rng) {
+    PFC_ASSERT(count > 0);
+    return std::uniform_int_distribution<t_size>(0, count - 1)(rng);
 }
 
-inline static t_size _pivot_helper(pfc::sort_callback & p_callback,t_size const p_base,t_size const p_count) {
+inline static t_size _pivot_helper(pfc::sort_callback & p_callback,size_t p_count, size_t base, rand_t & rng) {
 	PFC_ASSERT(p_count > 2);
 	
-	//t_size val1 = p_base, val2 = p_base + (p_count / 2), val3 = p_base + (p_count - 1);
+	t_size val1 = myrand(p_count, rng), val2 = myrand(p_count-1, rng), val3 = myrand(p_count-2, rng);
+    
+    if (val2 < val1) std::swap(val1, val2);
+    else ++val2;
+    // now val2 > val1
+    if (val3 >= val1) ++val3;
+    if (val3 >= val2) ++val3;
 	
-	t_size val1 = myrand(p_count), val2 = myrand(p_count-1), val3 = myrand(p_count-2);
-	if (val2 >= val1) val2++;
-	if (val3 >= val1) val3++;
-	if (val3 >= val2) val3++;
-
-	val1 += p_base; val2 += p_base; val3 += p_base;
-	
+	val1 += base; val2 += base; val3 += base;
+    
     _sort_2elem_helper(p_callback,val1,val2);
     _sort_2elem_helper(p_callback,val1,val3);
     _sort_2elem_helper(p_callback,val2,val3);
@@ -184,13 +172,13 @@ inline static t_size _pivot_helper(pfc::sort_callback & p_callback,t_size const 
 	return val2;
 }
 
-static void newsort(pfc::sort_callback & p_callback,t_size const p_base,t_size const p_count) {
+static void newsort(pfc::sort_callback & p_callback,t_size const p_base,t_size const p_count, rand_t & rng) {
 	if (p_count <= 4) {
 		squaresort(p_callback,p_base,p_count);
 		return;
 	}
 
-	t_size pivot = _pivot_helper(p_callback,p_base,p_count);
+	t_size pivot = _pivot_helper(p_callback,p_count,p_base,rng);
 
 	{
 		const t_size target = p_base + p_count - 1;
@@ -222,13 +210,13 @@ static void newsort(pfc::sort_callback & p_callback,t_size const p_base,t_size c
 		p_callback.swap(pivot,partition); pivot = partition;
 	}
 
-	newsort(p_callback,p_base,pivot-p_base);
-	newsort(p_callback,pivot+1,p_count-(pivot+1-p_base));
+	newsort(p_callback,p_base,pivot-p_base, rng);
+	newsort(p_callback,pivot+1,p_count-(pivot+1-p_base), rng);
 }
 
 void sort(pfc::sort_callback & p_callback,t_size p_num) {
-	srand((unsigned int)(uniqueVal() ^ p_num));
-	newsort(p_callback,0,p_num);
+    rand_t rng((rand_t::result_type)uniqueVal());
+	newsort(p_callback,0,p_num, rng);
 }
 
 

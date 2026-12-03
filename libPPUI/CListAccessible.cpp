@@ -495,7 +495,7 @@ HRESULT IAccessible_CListControl::get_accDefaultAction(VARIANT varChild, BSTR *p
 		if (index < itemCount) {
 			if (!m_owner->AccGetItemDefaultAction(temp)) return S_FALSE;
 		} else if (index < itemCount + m_owner->AccGetOtherCount()) {
-			if (!m_owner->AccGetOtherDefaultAction(index - itemCount, temp)) return false;
+			if (!m_owner->AccGetOtherDefaultAction(index - itemCount, temp)) return S_FALSE;
 		} else {
 			return E_INVALIDARG;
 		}

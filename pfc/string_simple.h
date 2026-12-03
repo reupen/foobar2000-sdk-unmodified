@@ -15,6 +15,7 @@ namespace pfc {
 		bool is_empty() const { return m_buffer.get_size() == 0; }
 
 		void set_string_nc(const t_char* p_source, t_size p_length) {
+            PFC_ASSERT(!isPtrOwned(p_source));
 			if (p_length == 0) {
 				m_buffer.set_size(0);
 			} else {
@@ -36,6 +37,7 @@ namespace pfc {
 			add_string_nc(p_source, strlen_t(p_source));
 		}
 		void add_string_nc(const t_char* p_source, t_size p_length) {
+            PFC_ASSERT(!isPtrOwned(p_source));
 			if (p_length > 0) {
 				t_size base = length();
 				m_buffer.set_size(base + p_length + 1);
@@ -50,6 +52,9 @@ namespace pfc {
 		operator const t_char* () const { return get_ptr(); }
 		const t_char* get_ptr() const { return m_buffer.get_size() > 0 ? m_buffer.get_ptr() : pfc::empty_string_t<t_char>(); }
 		const t_char* c_str() const { return get_ptr(); }
+        bool isPtrOwned( const t_char * ptr ) const noexcept {
+            return ptr >= m_buffer.begin() && ptr <= m_buffer.end();
+        }
 	private:
 		pfc::array_t<t_char> m_buffer;
 	};

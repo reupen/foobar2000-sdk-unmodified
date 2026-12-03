@@ -2,6 +2,8 @@
 #include "audio_sample.h"
 #include "primitives.h"
 #include "byte_order.h"
+#include <bit>
+#include <cmath>
 
 namespace pfc {
 	float audio_math::decodeFloat24ptr(const void* sourcePtr) {
@@ -31,40 +33,33 @@ namespace pfc {
 		return u.v;
 	}
 
+	// Decodes a small IEEE-754-style float (1 bit sign | exponentBits | fractionBits) to float32.
+	// Every value of the supported source formats (float16, float8 E4M3) is exactly representable in float32.
+	// Inf/NaN encodings (all-ones exponent) are deliberately decoded as large finite values, so corrupt or exotic data never yields Inf/NaN audio.
 	template<typename source_t>
 	static float decodeAnyFloat(source_t source, unsigned fractionBits, unsigned widthBits) {
-
-		/*	typedef uint64_t out_t; typedef double retval_t;
-			enum {
-				outExponent = 11,
-				outFraction = 52,
-				outExponentShift = (1 << (outExponent-1))-1
-			};*/
-
-		typedef uint32_t out_t; typedef float retval_t;
-		constexpr unsigned
-			outExponent = 8,
-			outFraction = 23,
-			outExponentShift = (1 << (outExponent - 1)) - 1;
+		constexpr unsigned outFraction = 23;
+		constexpr int outBias = 127;
 
 		const unsigned exponentBits = widthBits - fractionBits - 1;
-		// 1 bit sign | exponent | fraction
-		source_t fraction = source & (((source_t)1 << fractionBits) - 1);
-		source >>= fractionBits;
-		int exponent = (int)(source & (((source_t)1 << exponentBits) - 1)) - (int)((1 << (exponentBits - 1)) - 1);
-		source >>= exponentBits;
+		PFC_ASSERT(fractionBits <= outFraction && exponentBits < 8);
+		const int bias = (1 << (exponentBits - 1)) - 1;
 
-		if constexpr (outExponent + outExponentShift <= 0) return 0;
+		const uint32_t fraction = (uint32_t)source & ((1u << fractionBits) - 1);
+		const unsigned exponent = ((unsigned)source >> fractionBits) & ((1u << exponentBits) - 1);
+		const bool negative = (((unsigned)source >> (widthBits - 1)) & 1) != 0;
 
-		out_t output = (out_t)(source & 1);
-		output <<= outExponent;
-		output |= (unsigned)(exponent + outExponentShift) & ((1 << outExponent) - 1);
-		output <<= outFraction;
-		int shift = (int)outFraction - (int)fractionBits;
-		if (shift < 0) output |= (out_t)(fraction >> -shift);
-		else output |= (out_t)(fraction << shift);
-		return *(retval_t*)&output;
-
+		float ret;
+		if (exponent == 0) {
+			// Zero (either sign) or subnormal: 0.fraction * 2^(1-bias)
+			if (fraction == 0) return 0;
+			ret = std::ldexp((float)fraction, 1 - bias - (int)fractionBits);
+		} else {
+			// Normal: 1.fraction * 2^(exponent-bias), rebuilt as float32 bits
+			const uint32_t out = ((uint32_t)((int)exponent - bias + outBias) << outFraction) | (fraction << (outFraction - fractionBits));
+			ret = std::bit_cast<float>(out);
+		}
+		return negative ? -ret : ret;
 	}
 
 	float audio_math::decodeFloat16(uint16_t source) {

@@ -412,8 +412,10 @@ void CListControlHeaderImpl::GetColumnText(size_t which, pfc::string_base & out)
 }
 
 void CListControlHeaderImpl::ResizeColumn(t_size index, t_uint32 userWidth, bool updateView) {
-	PFC_ASSERT( IsHeaderEnabled() );
-	PFC_ASSERT( index < m_colRuntime.size() );
+	if (!IsHeaderEnabled() || index >= m_colRuntime.size()) {
+		PFC_ASSERT(!"???"); return;
+	}
+	
 	auto& rt = m_colRuntime[index];
 	rt.m_userWidth = userWidth;
 	if (rt.autoWidth()) {
@@ -1140,7 +1142,7 @@ void CListControlHeaderImpl::OnDestroy() {
 uint32_t CListControlHeaderImpl::GetColumnsBlankWidth( size_t colExclude ) const {
 	auto client = this->GetClientRectHook().Width();
 	int item = GetItemWidth();
-	if (colExclude) item -= GetSubItemWidth(colExclude);
+	if (colExclude != SIZE_MAX) item -= GetSubItemWidth(colExclude);
 	if ( item  < 0 ) item = 0;
 	if ( item < client ) return (uint32_t)( client - item );
 	else return 0;

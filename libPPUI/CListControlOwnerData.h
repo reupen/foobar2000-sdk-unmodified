@@ -24,6 +24,8 @@ public:
 	virtual bool listReorderItems( ctx_t, const size_t*, size_t) {return false;}
 	virtual bool listRemoveItems( ctx_t, pfc::bit_array const & ) {return false;}
 	virtual void listItemAction(ctx_t, size_t) {}
+	using Action = ListItemAction;
+	virtual void listItemAction2(ctx_t ctx, size_t item, Action) { listItemAction(ctx, item); }
 	virtual void listSubItemClicked( ctx_t, size_t, size_t ) {}
 	virtual bool listCanSelectItem( ctx_t, size_t ) { return true; }
 	virtual pfc::string8 listGetEditField(ctx_t ctx, size_t item, size_t subItem, size_t & lineCount) {
@@ -134,6 +136,9 @@ public:
 	}
 	void ExecuteDefaultAction( size_t idx ) override {
 		m_host->listItemAction( this, idx );
+	}
+	void ExecuteDefaultAction2(size_t idx, Action a) override {
+		m_host->listItemAction2(this, idx, a);
 	}
 	size_t EvalTypeFind() override {
 		if (! m_host->listAllowTypeFind(this) ) return SIZE_MAX;

@@ -250,7 +250,9 @@ int GdiplusOrientation(Gdiplus::Image * image) {
 		pfc::mem_block block(size);
 		Gdiplus::PropertyItem* pItem = (Gdiplus::PropertyItem*)block.data();
 		if (image->GetPropertyItem(PropertyTagOrientation, size, pItem) == Gdiplus::Ok) {
-			return *(short*)pItem->value;
+			if ( pItem->length >= 2 && pItem->type == PropertyTagTypeShort) {
+				return *(short*)pItem->value;
+			}
 		}
 	}
 	return 1;

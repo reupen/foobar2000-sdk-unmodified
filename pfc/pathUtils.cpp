@@ -185,52 +185,61 @@ static const char * const specialIllegalNames[] = {
 };
 #endif // _WINDOWS
 
+// Max length of a single path component, in filesystem-native units:
+// Windows: UTF-16 code units; elsewhere: UTF-8 bytes (NAME_MAX)
 #ifdef _WIN32
-static constexpr unsigned maxPathComponent = 255;
+static constexpr size_t maxPathComponent = 255;
 #else
-static constexpr unsigned maxPathComponent = NAME_MAX;
+static constexpr size_t maxPathComponent = NAME_MAX;
 #endif
 
-static size_t safeTruncat( const char * str, size_t maxLen ) {
-	size_t i = 0;
-	size_t ret = 0;
-	for( ; i < maxLen; ++ i ) {
-		auto d = pfc::utf8_char_len( str + ret );
-		if ( d == 0 ) break;
-		ret += d;
-	}
-	return ret;
+// Cost of one code point in filesystem-native units
+static size_t nativeUnits( unsigned c, size_t utf8bytes ) {
+#ifdef _WIN32
+	std::ignore = utf8bytes;
+	return c >= 0x10000 ? 2 : 1; // surrogate pair
+#else
+    std::ignore = c;
+	return utf8bytes;
+#endif
 }
 
-static size_t utf8_length( const char * str ) {
-	size_t ret = 0;
-	for (; ++ret;) {
-		size_t d = pfc::utf8_char_len( str );
+// Returns byte length of the longest UTF-8 prefix of str fitting in budget native units
+static size_t truncateToUnits( const char * str, size_t limit, size_t * outUnits = nullptr ) {
+	size_t bytes = 0, units = 0;
+	for (;;) {
+		unsigned c;
+		const size_t d = pfc::utf8_decode_char( str + bytes, c );
 		if ( d == 0 ) break;
-		str += d;
+		const size_t u = nativeUnits( c, d );
+		if ( units + u > limit ) break;
+		units += u; bytes += d;
 	}
-	return ret;
+	if ( outUnits ) *outUnits = units;
+	return bytes;
 }
+
+static size_t countUnits( const char * str ) {
+	size_t units; truncateToUnits( str, SIZE_MAX, &units ); return units;
+}
+
 static string truncatePathComponent( string name, bool preserveExt ) {
-	
+	// UTF-8 byte count >= native unit count on every platform, so this early-out is safe
 	if (name.length() <= maxPathComponent) return name;
 	if (preserveExt) {
-		auto dot = name.lastIndexOf('.');
-		if (dot != pfc_infinite) {
-			const auto ext = name.subString(dot);
-			const auto extLen = utf8_length( ext.c_str() );
-			if (extLen < maxPathComponent) {
-				auto lim = maxPathComponent - extLen;
-				lim = safeTruncat( name.c_str(), lim );
+		const auto dot = name.lastIndexOf('.');
+		if (dot != SIZE_MAX) {
+			const size_t extUnits = countUnits( name.c_str() + dot );
+			if (extUnits < maxPathComponent) {
+				const size_t lim = truncateToUnits( name.c_str(), maxPathComponent - extUnits );
 				if (lim < dot) {
-					return name.subString(0, lim) + ext;
+					return name.subString(0, lim) + name.subString(dot);
 				}
 			}
 		}
 	}
 
-	size_t truncat = safeTruncat( name.c_str(), maxPathComponent );
-	return name.subString(0, truncat);
+	return name.subString(0, truncateToUnits( name.c_str(), maxPathComponent ));
 }
 
 static string trailingSanity(string name, bool preserveExt, const char * lstIllegal) {

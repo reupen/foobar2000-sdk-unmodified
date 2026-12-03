@@ -9,10 +9,6 @@
     return item;
 }
 
-- (void) pp_addSeparator {
-    [self addItem: [NSMenuItem separatorItem]];
-}
-
 - (NSMenuItem*) pp_addSubMenu: (NSMenu*) menu withTitle: (NSString*) title {
     NSMenuItem * item = [[NSMenuItem alloc] init];
     item.title = title;
@@ -21,9 +17,11 @@
     return item;
 }
 
-- (void)pp_popUpForView:(NSView *)view {
+@end
+
+void NSMenuPopUpForView( NSMenu * menu, NSView * view ) {
     BOOL pullsDown = YES;
-    NSMenu *popMenu = [self copy];
+    NSMenu *popMenu = [menu copy];
     NSRect frame = [view frame];
     frame.origin.x = 0.0;
     frame.origin.y = 0.0;
@@ -35,5 +33,3 @@
     if (!pullsDown) [popUpButtonCell selectItem:nil];
     [popUpButtonCell performClickWithFrame:frame inView:view];
 }
-
-@end

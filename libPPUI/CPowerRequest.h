@@ -26,7 +26,7 @@ public:
 	void operator=(const CPowerRequest&) = delete;
 private:
 	HANDLE m_Request = INVALID_HANDLE_VALUE;
-	bool m_bSystem = false, m_bDisplay = false;
+	bool m_bSystem = false, m_bDisplay = false, m_bExecution = false;
 };
 #else
 

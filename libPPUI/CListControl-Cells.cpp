@@ -80,7 +80,7 @@ void RenderButton( HTHEME theme, CDCHandle dc, CRect rcButton, CRect rcUpdate, u
 
 	int state = 0;
 	if (cellState & CListCell::cellState_disabled) state = stDisabled;
-	if ( cellState & CListCell::cellState_pressed ) state = stPressed;
+	else if ( cellState & CListCell::cellState_pressed ) state = stPressed;
 	else if ( cellState & CListCell::cellState_hot ) state = stHot;
 	else state = stNormal;
 

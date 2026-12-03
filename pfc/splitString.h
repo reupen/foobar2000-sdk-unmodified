@@ -132,13 +132,18 @@ namespace pfc {
 		}
 	}
 	template<typename t_out> void splitStringBySubstring(t_out& out, const char* str, const char* split) {
+        const auto splitLen = strlen(split);
+        if (splitLen == 0) {
+            out += string_part(str, strlen(str));
+            return;
+        }
 		for (;;) {
 			const char* next = strstr(str, split);
 			if (next == NULL) {
 				out += string_part(str, strlen(str)); break;
 			}
 			out += string_part(str, next - str);
-			str = next + strlen(split);
+			str = next + splitLen;
 		}
 	}
 }

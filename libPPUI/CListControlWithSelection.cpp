@@ -149,7 +149,7 @@ LRESULT CListControlWithSelectionBase::OnLButtonDblClk(UINT,WPARAM p_wp,LPARAM p
 	}
 	t_size item;
 	if (ItemFromPoint(pt,item)) {
-		ExecuteDefaultAction(item);
+		ExecuteDefaultAction2(item, Action::DoubleClick);
 		return 0;
 	} else if (GroupHeaderFromPoint2(pt,item)) {
 		t_size count = this->ResolveGroupRange2(item);
@@ -170,7 +170,7 @@ void CListControlWithSelectionBase::ExecuteDefaultActionByFocus() {
 		}
 	} else {
 		size_t index = this->GetFocusItem();
-		if (index != SIZE_MAX) this->ExecuteDefaultAction(index);
+		if (index != SIZE_MAX) this->ExecuteDefaultAction2(index, Action::EnterKey);
 	}
 }
 
@@ -879,7 +879,7 @@ size_t CListControlWithSelectionImpl::GetGroupFocus2() const {
 
 void CListControlWithSelectionImpl::SetSelectionImpl(pfc::bit_array const & affected, pfc::bit_array const & status) {
 	const t_size total = m_selection.get_size();
-	pfc::bit_array_flatIndexList toUpdate;
+	pfc::bit_array_flatIndexList lstChanged, lstRedraw;
 
 	// Only fire UpdateItems for stuff that's both on-screen and actually changed
 	// Firing for whole affected mask will repaint everything when selecting one item
@@ -889,18 +889,21 @@ void CListControlWithSelectionImpl::SetSelectionImpl(pfc::bit_array const & affe
 	affected.walk( total, [&] (size_t idx) {
 		if ( m_selection[idx] != status[idx] && this->CanSelectItem(idx) ) {
 			m_selection[idx] = status[idx];
-			if ( idx >= base && idx < base+count ) toUpdate.add(idx);
+			lstChanged.add(idx);
+			if ( idx >= base && idx < base+count ) lstRedraw.add(idx);
 		}
 	} );
 
-	if ( toUpdate.get_count() > 0 ) {
-		UpdateItems(toUpdate);
+	if ( lstRedraw.get_count() > 0 ) {
+		UpdateItems(lstRedraw);
 	}
 
 
-	// Fire subclassable method ONLY WITH ITEMS THAT CHANGED
-	// We provide no other means for them to know old state
-	this->OnSelectionChanged(toUpdate, status );
+	if (lstChanged.get_count()>0) {
+		// Fire subclassable method ONLY WITH ITEMS THAT CHANGED
+		// We provide no other means for them to know old state
+		this->OnSelectionChanged(lstChanged, status );
+	}
 }
 
 void CListControlWithSelectionImpl::SetSelection(pfc::bit_array const & affected, pfc::bit_array const & status) {
@@ -980,21 +983,19 @@ static void UpdateIndexOnReorder(t_size & index, const t_size * order, t_size co
 }
 static void UpdateIndexOnRemoval(t_size & index, const pfc::bit_array & mask, t_size oldCount, t_size newCount) {
 	if (index >= oldCount || newCount == 0) {index = SIZE_MAX; return;}
-	for(t_size walk = mask.find_first(true,0,oldCount); walk < newCount; ++walk) {
-		if (walk < index) --index;
-		else break;
-	}
-	if (index >= newCount) index = newCount - 1;
+	index -= mask.calc_count(true, 0, index);
+	if (index >= newCount) index = newCount-1;
 }
 
 static void UpdateIndexOnInsert(size_t& index, pfc::bit_array const& mask, size_t newCount) {
 	(void)newCount;
 	if (index == SIZE_MAX) return;
-	for (size_t walk = 0; walk < index; ) {
-		size_t delta = mask.calc_count(true, walk, index - walk);
-		if (delta == 0) break;
-		walk = index; index += delta;
+
+	size_t upper = index + 1;
+	for (size_t walk = mask.find_first(true, 0, upper); walk < upper; walk = mask.find_next(true, walk, upper)) {
+		++upper;
 	}
+	index = upper - 1;
 }
 
 static void UpdateIndexOnInsert(t_size & index, t_size base, t_size count) {
@@ -1096,7 +1097,7 @@ LRESULT CListControlWithSelectionBase::OnGetDlgCode(UINT,WPARAM,LPARAM p_lp,BOOL
 bool CListControlWithSelectionBase::GetFocusRect(CRect & p_rect) {
 	CRect temp;
 	if (!GetFocusRectAbs(temp)) return false;
-	p_rect = RectClientToAbs(temp);
+	p_rect = RectAbsToClient(temp);
 	return true;
 }
 
@@ -1352,7 +1353,7 @@ namespace {
 		
 		DWORD m_effect = DROPEFFECT_NONE;
 		
-		HRESULT STDMETHODCALLTYPE DragEnter(IDataObject *pDataObj, DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) {
+		HRESULT STDMETHODCALLTYPE DragEnter(IDataObject *pDataObj, DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) final {
 			(void)grfKeyState; (void)pt;
 			if (pDataObj == NULL || pdwEffect == NULL) return E_INVALIDARG;
 			if (!valid) return E_FAIL;
@@ -1364,7 +1365,7 @@ namespace {
 			*pdwEffect = m_effect;
 			return S_OK;
 		}
-		HRESULT STDMETHODCALLTYPE DragOver(DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) {
+		HRESULT STDMETHODCALLTYPE DragOver(DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) final {
 			(void)grfKeyState;
 			if (pdwEffect == NULL) return E_INVALIDARG;
 			if (!valid) return E_FAIL;
@@ -1372,11 +1373,11 @@ namespace {
 			*pdwEffect = m_effect;
 			return S_OK;
 		}
-		HRESULT STDMETHODCALLTYPE DragLeave() {
+		HRESULT STDMETHODCALLTYPE DragLeave() final {
 			if (HookLeave) HookLeave();
 			return S_OK;
 		}
-		HRESULT STDMETHODCALLTYPE Drop(IDataObject *pDataObj, DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) {
+		HRESULT STDMETHODCALLTYPE Drop(IDataObject *pDataObj, DWORD grfKeyState, POINTL pt, DWORD *pdwEffect) final {
 			(void)grfKeyState; (void)pdwEffect;
 			if ( HookDrop && m_effect != DROPEFFECT_NONE ) {
 				HookDrop( pDataObj, CPoint(pt.x, pt.y) );
@@ -1399,12 +1400,12 @@ namespace {
 			COM_QI_ENTRY(IDropSource)
 		COM_QI_END()
 
-		HRESULT STDMETHODCALLTYPE GiveFeedback(DWORD dwEffect) {
+		HRESULT STDMETHODCALLTYPE GiveFeedback(DWORD dwEffect) final {
 			m_effect = dwEffect;
 			return DRAGDROP_S_USEDEFAULTCURSORS;
 		}
 
-		HRESULT STDMETHODCALLTYPE QueryContinueDrag(BOOL fEscapePressed, DWORD grfKeyState) {
+		HRESULT STDMETHODCALLTYPE QueryContinueDrag(BOOL fEscapePressed, DWORD grfKeyState) final {
 
 			if (fEscapePressed || (grfKeyState & MK_RBUTTON) != 0) {
 				return DRAGDROP_S_CANCEL;
@@ -1661,3 +1662,27 @@ CListControlWithSelectionBase::dragDropAccept_t CListControlWithSelectionBase::D
 	ret.dwEFfect = this->DragDropAccept(obj, ret.showDropMark);
 	return ret;
 }
+
+#if 0
+static int selftest_fn() {
+	size_t index;
+	index = 1; UpdateIndexOnRemoval(index, pfc::bit_array_one(0), 3, 2); PFC_ASSERT(index == 0);
+	index = 1; UpdateIndexOnRemoval(index, pfc::bit_array_one(1), 3, 2); PFC_ASSERT(index == 1);
+	index = 1; UpdateIndexOnRemoval(index, pfc::bit_array_one(2), 3, 2); PFC_ASSERT(index == 1);
+	index = 2; UpdateIndexOnRemoval(index, pfc::bit_array_one(2), 3, 2); PFC_ASSERT(index == 1);
+
+	index = 1; UpdateIndexOnInsert(index, 0, 1); PFC_ASSERT(index == 2);
+	index = 1; UpdateIndexOnInsert(index, 1, 1); PFC_ASSERT(index == 2);
+	index = 1; UpdateIndexOnInsert(index, 2, 1); PFC_ASSERT(index == 1);
+
+	index = 1; UpdateIndexOnInsert(index, pfc::bit_array_one(0), 4); PFC_ASSERT(index == 2);
+	index = 1; UpdateIndexOnInsert(index, pfc::bit_array_one(1), 4); PFC_ASSERT(index == 2);
+	index = 1; UpdateIndexOnInsert(index, pfc::bit_array_one(2), 4); PFC_ASSERT(index == 1);
+
+	index = 0; UpdateIndexOnInsert(index, pfc::bit_array_range(0, 10), 15); PFC_ASSERT(index == 10);
+
+	return 1;
+}
+
+static int selftest = selftest_fn();
+#endif

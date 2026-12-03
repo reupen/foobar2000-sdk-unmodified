@@ -100,7 +100,7 @@ namespace PP {
 
 		HRESULT STDMETHODCALLTYPE Clone(IEnumString **ppenum) override {
 			PFC_INSYNC(m_shared->m_sync);
-			*ppenum = new TImpl(*this); return S_OK;
+			auto v = new TImpl(*this); v->AddRef(); *ppenum = v; return S_OK;
 		}
 	private:
 		void myReset() { m_walk = m_shared->m_data.first(); }

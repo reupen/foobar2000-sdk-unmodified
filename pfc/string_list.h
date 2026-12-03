@@ -9,8 +9,8 @@ namespace pfc {
 	class string_list_impl : public string_list_const
 	{
 	public:
-		t_size get_count() const {return m_data.get_size();}
-		void get_item_ex(const char* & p_out, t_size n) const {p_out = m_data[n];}
+		t_size get_count() const final {return m_data.get_size();}
+		void get_item_ex(const char* & p_out, t_size n) const final {p_out = m_data[n];}
 
 		const char * operator[] (t_size n) const {return m_data[n];}
 		void add_item(const char * p_string) {pfc::append_t(m_data, p_string);}

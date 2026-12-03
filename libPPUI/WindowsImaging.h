@@ -142,7 +142,7 @@ namespace PP::WIC {
 			UINT actualCount = 0;
 			EH << frame->GetColorContexts(1, &pColorContext.p, &actualCount);
 			if (actualCount != 1) return;
-			m_factory->CreateColorContext(&pDestColorContext);
+			EH << m_factory->CreateColorContext(&pDestColorContext);
 			EH << pDestColorContext->InitializeFromExifColorSpace(1);
 			CComPtr<IWICColorTransform> pColorTransform;
 			EH << m_factory->CreateColorTransformer(&pColorTransform);

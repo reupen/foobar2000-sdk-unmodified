@@ -43,10 +43,10 @@ void CPowerRequest::SetSystem(bool bSystem) {
 }
 
 void CPowerRequest::SetExecution(bool bExecution) {
-	if (bExecution == m_bSystem) return;
-	m_bSystem = bExecution;
+	if (bExecution == m_bExecution) return;
+	m_bExecution = bExecution;
 	if (m_Request != INVALID_HANDLE_VALUE) {
-		CPowerRequestAPI::ToggleExecution( m_Request, bExecution );
+		CPowerRequestAPI::ToggleExecution( m_Request, m_bExecution);
 	}
 }
 	

@@ -108,7 +108,7 @@ namespace pfc {
 		void startHere(arg_t const& arg, std::function<void()> e);
 		void setEntry(std::function<void()> e);
 	private:
-		void threadProc();
+		void threadProc() final;
 
 		std::function<void()> m_entryPoint;
 	};

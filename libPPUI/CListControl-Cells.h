@@ -86,7 +86,7 @@ public:
 	const char * Theme() override { return "COMBOBOX"; }
 	LONG AccRole() override;
 	uint32_t EditFlags() override;
-	bool ClickToEdit() { return true; }
+	bool ClickToEdit() override { return true; }
 };
 
 void RenderButton( HTHEME theme, CDCHandle dc, CRect rcButton, CRect rcUpdate, uint32_t cellState );

@@ -46,41 +46,4 @@ namespace pfc {
 	template<typename TClass>
 	typename instanceTrackerV2<TClass>::t_instanceList instanceTrackerV2<TClass>::g_list;
 
-
-	struct objDestructNotifyData {
-		bool m_flag;
-		objDestructNotifyData * m_next;
-
-	};
-	class objDestructNotify {
-	public:
-		objDestructNotify() : m_data() {}
-		~objDestructNotify() {
-			set();
-		}
-		
-		void set() {
-			objDestructNotifyData * w = m_data;
-			while(w) {
-				w->m_flag = true; w = w->m_next;
-			}
-		}
-		objDestructNotifyData * m_data;
-	};
-
-	class objDestructNotifyScope : private objDestructNotifyData {
-	public:
-		objDestructNotifyScope(objDestructNotify &obj) : m_obj(&obj) {
-			m_next = m_obj->m_data;
-			m_obj->m_data = this;
-		}
-		~objDestructNotifyScope() {
-			if (!m_flag) m_obj->m_data = m_next;
-		}
-		bool get() const {return m_flag;}
-		PFC_CLASS_NOT_COPYABLE_EX(objDestructNotifyScope)
-	private:
-		objDestructNotify * m_obj;
-
-	};
 }

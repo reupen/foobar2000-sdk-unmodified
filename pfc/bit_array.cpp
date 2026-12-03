@@ -67,7 +67,7 @@ namespace pfc {
 			return *v;
 		} else if (count < 0) {
 			const t_size * v = m_data.find_nearest_item<true, false>(start);
-			if (v == NULL || *v < start+count) return start + count;
+			if (v == NULL || (t_ssize)*v < (t_ssize)start+count) return start + count;
 			return *v;
 		} else return start;
 	}
@@ -143,11 +143,15 @@ namespace pfc {
 
 	void bit_array_bittable::resize(t_size p_count)
 	{
-		t_size old_bytes = g_estimate_size(m_count);
+		const auto old_count = m_count;
+		const auto old_bytes = g_estimate_size(m_count);
 		m_count = p_count;
-		t_size bytes = g_estimate_size(m_count);
+		const auto bytes = g_estimate_size(m_count);
 		m_data.set_size(bytes);
 		if (bytes > old_bytes) pfc::memset_null_t(m_data.get_ptr() + old_bytes, bytes - old_bytes);
+		for( auto walk = old_count; walk < p_count && (walk%8) != 0; ++walk ) {
+			set(walk, false);
+		}
 	}
 
 	void bit_array_bittable::set(t_size n, bool val)

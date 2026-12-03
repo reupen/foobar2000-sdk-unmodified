@@ -156,8 +156,8 @@ class list_single_ref_t : public list_base_const_t<T>
 {
 public:
 	list_single_ref_t(const T & p_item,t_size p_count = 1) : m_item(p_item), m_count(p_count) {}
-	t_size get_count() const {return m_count;}
-	void get_item_ex(T& p_out, [[maybe_unused]] t_size n) const { PFC_ASSERT(n < m_count); p_out = m_item; }
+	t_size get_count() const override {return m_count;}
+	void get_item_ex(T& p_out, [[maybe_unused]] t_size n) const override { PFC_ASSERT(n < m_count); p_out = m_item; }
 private:
 	const T & m_item;
 	t_size m_count;
@@ -180,8 +180,8 @@ private:
 	const list_base_const_t<T> & m_list;
 	t_size m_base,m_count;
 
-	t_size get_count() const {return m_count;}
-	void get_item_ex(T & p_out,t_size n) const {m_list.get_item_ex(p_out,n+m_base);}
+	t_size get_count() const override {return m_count;}
+	void get_item_ex(T & p_out,t_size n) const override {m_list.get_item_ex(p_out,n+m_base);}
 };
 
 template<typename T,typename A>
@@ -411,7 +411,7 @@ public:
 	}
 
 
-	inline void get_item_ex(T& p_out,t_size n) const
+	inline void get_item_ex(T& p_out,t_size n) const override
 	{
 		PFC_ASSERT(n>=0);
 		PFC_ASSERT(n<get_size());
@@ -432,7 +432,7 @@ public:
 		return m_buffer[n];
 	};
 
-	inline t_size get_count() const {return m_buffer.get_size();}
+	inline t_size get_count() const override {return m_buffer.get_size();}
 	inline t_size get_size() const {return m_buffer.get_size();}
 	inline size_t size() const { return m_buffer.get_size(); }
 
@@ -470,7 +470,7 @@ public:
 		return base;
 	}
 	// use _insert_items_v where it's more efficient
-	t_size insert_items(const list_base_const_t<T> & source,t_size base) {return _insert_items_v(source, base);}
+	t_size insert_items(const list_base_const_t<T> & source,t_size base) override {return _insert_items_v(source, base);}
 	t_size insert_items(const list_base_t<T> & source,t_size base) {return _insert_items_v(source, base);}
 
 	template<typename t_in>
@@ -501,7 +501,7 @@ public:
 		} );
 	}
 
-	void filter_mask(const bit_array & mask)
+	void filter_mask(const bit_array & mask) override
 	{
 		t_size n,count = get_size(), total = 0;
 
@@ -515,7 +515,7 @@ public:
 		}
 	}
 
-	void replace_item(t_size idx,const T& item)
+	void replace_item(t_size idx,const T& item) override
 	{
 		PFC_ASSERT(idx>=0);
 		PFC_ASSERT(idx<get_size());
@@ -541,7 +541,7 @@ public:
 		::pfc::sort_callback_impl_simple_wrap_t<t_storage,t_compare> wrapper(m_buffer,p_compare);
 		::pfc::sort_stable(wrapper,get_size());
 	}
-	inline void reorder_partial(t_size p_base,const t_size * p_order,t_size p_count)
+	inline void reorder_partial(t_size p_base,const t_size * p_order,t_size p_count) override
 	{
 		PFC_ASSERT(p_base+p_count<=get_size());
 		::pfc::reorder_partial_t(m_buffer,p_base,p_order,p_count);
@@ -580,12 +580,12 @@ private:
 		typename t_base::sort_callback & m_callback;
 	};
 public:
-	void sort(typename t_base::sort_callback & p_callback)
+	void sort(typename t_base::sort_callback & p_callback) override
 	{
 		sort_t(sort_callback_wrapper(p_callback));
 	}
 	
-	void sort_stable(typename t_base::sort_callback & p_callback)
+	void sort_stable(typename t_base::sort_callback & p_callback) override
 	{
 		sort_stable_t(sort_callback_wrapper(p_callback));
 	}
@@ -618,13 +618,13 @@ public:
 		remove_mask(mask);		
 	}
 
-	void swap_item_with(t_size p_index,T & p_item)
+	void swap_item_with(t_size p_index,T & p_item) override
 	{
 		PFC_ASSERT(p_index < get_size());
 		swap_t(m_buffer[p_index],p_item);
 	}
 
-	void swap_items(t_size p_index1,t_size p_index2) 
+	void swap_items(t_size p_index1,t_size p_index2) override
 	{
 		PFC_ASSERT(p_index1 < get_size());
 		PFC_ASSERT(p_index2 < get_size());

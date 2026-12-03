@@ -682,7 +682,7 @@ bool CListControlImpl::PrepLayoutCache(CPoint& ptOrigin, size_t indexLo, size_t 
 	int ih = -1;
 	int yWalk = yBase;
 	groupID_t prevGroup = 0;
-	if (item > 1) prevGroup = this->GetItemGroup(item - 1);
+	if (item > 0) prevGroup = this->GetItemGroup(item - 1);
 	for (; item < count; ++item) {
 		int yDelta = 0;
 		auto group = this->GetItemGroup(item);
@@ -1271,12 +1271,16 @@ HWND CListControlImpl::CreateInDialog(CWindow wndDialog, UINT replaceControlID, 
 	auto status = lstReplace.SendMessage(WM_GETDLGCODE, VK_RETURN);
 	m_dlgWantEnter = (status & DLGC_WANTMESSAGE);
 	CRect rc;
-	CWindow wndPrev = wndDialog.GetNextDlgTabItem(lstReplace, TRUE);
 	WIN32_OP_D(lstReplace.GetWindowRect(&rc));
 	WIN32_OP_D(wndDialog.ScreenToClient(rc));
-	WIN32_OP_D(lstReplace.DestroyWindow());
 	WIN32_OP_D(this->Create(wndDialog, &rc, 0, 0, WS_EX_STATICEDGE, replaceControlID));
-	if (wndPrev != NULL) this->SetWindowPos(wndPrev, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
+	if ((lstReplace.GetStyle() & WS_CLIPSIBLINGS) == 0) {
+		// Credit: https://hydrogenaudio.org/index.php/topic,130246.0.html
+		this->ModifyStyle(WS_CLIPSIBLINGS, 0);
+	}
+	this->SetWindowPos(lstReplace, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE);
+	WIN32_OP_D(lstReplace.DestroyWindow());
+
 	// this->BringWindowToTop();
 	this->SetFont(wndDialog.GetFont());
 	return m_hWnd;
@@ -1415,7 +1419,8 @@ void CListControlImpl::ReloadItems(pfc::bit_array const & mask) {
 			if (iter != m_varItemHeights.end()) hOld = iter->second;
 		}
 		if (hNew != hOld) {
-			m_varItemHeights[idx] = hNew;
+			if (hNew < 0) m_varItemHeights.erase(idx);
+			else m_varItemHeights[idx] = hNew;
 			bReLayout = true;
 		}
 	});

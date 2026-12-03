@@ -36,18 +36,26 @@ static struct tm SystemTimeToNix(const SYSTEMTIME& st) {
     Time.tm_mday = st.wDay;
     Time.tm_mon = st.wMonth - 1;
     Time.tm_year = st.wYear - 1900;
+    Time.tm_isdst = -1; // let mktime() work out DST; timegm() ignores this
     return Time;
+}
+
+// Whole Unix seconds rounded down, so they agree with the milliseconds taken from ts % 1s; also works before 1970
+static time_t FileTimeToNix(t_filetimestamp ts) {
+    constexpr int64_t epochDeltaSeconds = 11644473600; // 1601-01-01 to 1970-01-01
+    return (time_t)((int64_t)(ts / filetimestamp_1second_increment) - epochDeltaSeconds);
 }
 
 static t_filetimestamp ExportSystemTime(const SYSTEMTIME& st) {
     auto Time = SystemTimeToNix(st);
-    return pfc::fileTimeUtoW(timegm(&Time));
+    return fileTimeUtoW(timegm(&Time)) + st.wMilliseconds * (filetimestamp_1second_increment / 1000);
 }
 
 static t_filetimestamp ExportSystemTimeLocal(const SYSTEMTIME& st) {
     auto Time = SystemTimeToNix(st);
-    return pfc::fileTimeUtoW(mktime(&Time));
+    return fileTimeUtoW(mktime(&Time)) + st.wMilliseconds * (filetimestamp_1second_increment / 1000);
 }
+
 static SYSTEMTIME SystemTimeFromNix(struct tm const& Time, t_filetimestamp origTS) {
     SYSTEMTIME st = {};
     st.wSecond = Time.tm_sec;
@@ -62,7 +70,8 @@ static SYSTEMTIME SystemTimeFromNix(struct tm const& Time, t_filetimestamp origT
 }
 
 static bool MakeSystemTime(SYSTEMTIME& st, t_filetimestamp ts) {
-    time_t t = (time_t)pfc::fileTimeWtoU(ts);
+    if (ts == filetimestamp_invalid || (int64_t)ts < 0) return false; // same limits as FileTimeToSystemTime
+    time_t t = FileTimeToNix(ts);
     struct tm Time;
     if (gmtime_r(&t, &Time) == NULL) return false;
     st = SystemTimeFromNix(Time, ts);
@@ -70,7 +79,8 @@ static bool MakeSystemTime(SYSTEMTIME& st, t_filetimestamp ts) {
 }
 
 static bool MakeSystemTimeLocal(SYSTEMTIME& st, t_filetimestamp ts) {
-    time_t t = (time_t)pfc::fileTimeWtoU(ts);
+    if (ts == filetimestamp_invalid || (int64_t)ts < 0) return false; // same limits as FileTimeToSystemTime
+    time_t t = FileTimeToNix(ts);
     struct tm Time;
     if (localtime_r(&t, &Time) == NULL) return false;
     st = SystemTimeFromNix(Time, ts);

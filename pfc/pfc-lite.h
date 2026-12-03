@@ -159,7 +159,7 @@ namespace pfc { void myassert(const char* _Message, const char* _File, unsigned 
 #ifndef PFC_ASSERT_NO_EXCEPTION
 #define PFC_ASSERT_NO_EXCEPTION(_Expression) { try { _Expression; } catch(...) { PFC_ASSERT(!"Should not get here - unexpected exception"); } }
 #endif
-#define PFC_ASSERT_SUCCESS(_Expression) { bool _Expression_Val = !! (_Expression); PFC_ASSERT(_Expression_Val); }
+#define PFC_ASSERT_SUCCESS(_Expression) { [[maybe_unused]] bool _Expression_Val = !! (_Expression); PFC_ASSERT(_Expression_Val); }
 
 #ifdef _MSC_VER
 

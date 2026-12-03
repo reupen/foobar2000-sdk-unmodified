@@ -28,18 +28,18 @@ namespace pfc {
 		stringLite const & operator=( const string_part_ref & );
 		stringLite const & operator=( const string_base & );
 
-		const char * get_ptr() const { return m_ptr; }
+		const char * get_ptr() const final { return m_ptr; }
 		operator const char*() const { return m_ptr; }
 		const char* c_str() const { return m_ptr; }
 		const char* ptr() const { return m_ptr; }
-		void add_string(const char * p_string,t_size p_string_size = SIZE_MAX);
-		void set_string(const char * p_string,t_size p_length = SIZE_MAX);
+		void add_string(const char * p_string,t_size p_string_size = SIZE_MAX) final;
+		void set_string(const char * p_string,t_size p_length = SIZE_MAX) final;
 		void add_string_nc( const char * ptr, size_t length );
 		void set_string_nc( const char * ptr, size_t length );
-		void truncate(t_size len);
-		t_size get_length() const { return m_length; }
-		char * lock_buffer(t_size p_requested_length);
-		void unlock_buffer();
+		void truncate(t_size len) final;
+		t_size get_length() const final { return m_length; }
+		char * lock_buffer(t_size p_requested_length) final;
+		void unlock_buffer() final;
 		void set_char(size_t offset,char c);
 		void prealloc(size_t);
 		void setNoShrink(bool v = true) { m_noShrink = v; }
@@ -131,6 +131,9 @@ namespace pfc {
 		
 		stringLite replace(stringp strOld, stringp strNew) const;
 		stringLite trim(char c) const;
+        const char * begin() const noexcept { return c_str(); }
+        const char * end() const noexcept { return c_str() + length();}
+		bool isPtrOwned(const char* ptr) const noexcept { return m_mem.isPtrOwned(ptr); }
 	private:
 		void _clear() noexcept;
 		void makeRoom( size_t size );

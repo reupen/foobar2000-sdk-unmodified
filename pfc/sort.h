@@ -21,7 +21,7 @@ namespace pfc {
 	{
 	public:
 		reorder_callback_impl_t(t_container & p_data) : m_data(p_data) {}
-		void swap(t_size p_index1,t_size p_index2)
+		void swap(t_size p_index1,t_size p_index2) final
 		{
 			pfc::swap_t(m_data[p_index1],m_data[p_index2]);
 		}
@@ -33,7 +33,7 @@ namespace pfc {
 	{
 	public:
 		reorder_callback_impl_delta(reorder_callback & p_data,t_size p_delta) : m_data(p_data), m_delta(p_delta) {}
-		void swap(t_size p_index1,t_size p_index2)
+		void swap(t_size p_index1,t_size p_index2) final
 		{
 			m_data.swap(p_index1+m_delta,p_index2+m_delta);
 		}
@@ -63,7 +63,7 @@ namespace pfc {
 	{
 	public:
 		reorder_callback_impl_ptr_t(T * p_data) : m_data(p_data) {}
-		void swap(t_size p_index1,t_size p_index2)
+		void swap(t_size p_index1,t_size p_index2) final
 		{
 			pfc::swap_t(m_data[p_index1],m_data[p_index2]);
 		}
@@ -93,8 +93,8 @@ namespace pfc {
 	{
 	public:
 		sort_callback_stabilizer(sort_callback & p_chain,t_size p_count);
-		virtual int compare(t_size p_index1, t_size p_index2) const;
-		virtual void swap(t_size p_index1, t_size p_index2);
+		int compare(t_size p_index1, t_size p_index2) const final;
+		void swap(t_size p_index1, t_size p_index2) final;
 	private:
 		sort_callback & m_chain;
 		array_t<t_size> m_order;
@@ -111,12 +111,12 @@ namespace pfc {
 	{
 	public:
 		sort_callback_impl_simple_wrap_t(t_container & p_data, t_compare p_compare) : m_data(p_data), m_compare(p_compare) {}
-		int compare(t_size p_index1, t_size p_index2) const
+		int compare(t_size p_index1, t_size p_index2) const final
 		{
 			return m_compare(m_data[p_index1],m_data[p_index2]);
 		}
 
-		void swap(t_size p_index1, t_size p_index2)
+		void swap(t_size p_index1, t_size p_index2) final
 		{
 			swap_t(m_data[p_index1],m_data[p_index2]);
 		}
@@ -130,12 +130,12 @@ namespace pfc {
 	{
 	public:
 		sort_callback_impl_auto_wrap_t(t_container & p_data) : m_data(p_data) {}
-		int compare(t_size p_index1, t_size p_index2) const
+		int compare(t_size p_index1, t_size p_index2) const final
 		{
 			return compare_t(m_data[p_index1],m_data[p_index2]);
 		}
 
-		void swap(t_size p_index1, t_size p_index2)
+		void swap(t_size p_index1, t_size p_index2) final
 		{
 			swap_t(m_data[p_index1],m_data[p_index2]);
 		}
@@ -148,12 +148,12 @@ namespace pfc {
 	{
 	public:
 		sort_callback_impl_permutation_wrap_t(const t_container & p_data, t_compare p_compare,t_permutation const & p_permutation) : m_data(p_data), m_compare(p_compare), m_permutation(p_permutation) {}
-		int compare(t_size p_index1, t_size p_index2) const
+		int compare(t_size p_index1, t_size p_index2) const final
 		{
 			return m_compare(m_data[m_permutation[p_index1]],m_data[m_permutation[p_index2]]);
 		}
 
-		void swap(t_size p_index1, t_size p_index2)
+		void swap(t_size p_index1, t_size p_index2) final
 		{
 			swap_t(m_permutation[p_index1],m_permutation[p_index2]);
 		}

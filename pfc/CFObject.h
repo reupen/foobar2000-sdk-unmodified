@@ -14,9 +14,9 @@ namespace pfc {
         }
         
         void Retain(type_t arg) {
+            if ( arg ) CFRetain(arg);
             if ( p ) CFRelease(p);
             p = arg;
-            if ( p ) CFRetain(p);
         }
         
         void Attach(type_t arg) {
@@ -25,9 +25,9 @@ namespace pfc {
         }
         
         void operator=( self_t const & arg ) {
+            if ( arg.p ) CFRetain(arg.p);
             if ( p ) CFRelease(p);
             p = arg.p;
-            if ( p ) CFRetain(p);
         }
         CFObject() {}
         CFObject( self_t const & arg ) {

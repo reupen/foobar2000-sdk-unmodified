@@ -6,6 +6,9 @@ static const uint8_t mask_tab[6] = { 0x80,0xE0,0xF0,0xF8,0xFC,0xFE };
 
 static const uint8_t val_tab[6] = { 0,0xC0,0xE0,0xF0,0xF8,0xFC };
 
+// Smallest code point legitimately encoded with N bytes, indexed by N-1; anything below is an overlong form
+static const unsigned min_tab[6] = { 0, 0x80, 0x800, 0x10000, 0x200000, 0x4000000 };
+
 size_t utf8_char_len_from_header(char p_c) noexcept
 {
 	size_t cnt = 0;
@@ -49,11 +52,11 @@ size_t utf8_decode_char(const char *p_utf8, unsigned & wide) noexcept {
 	{
 		if ((utf8[n] & 0xC0) != 0x80)
 			return 0;
-		if (!res && n == 2 && !((utf8[n] & 0x7F) >> (7 - cnt)))
-			return 0;
 
 		res = (res << 6) | (utf8[n] & 0x3F);
 	}
+
+	if (res < min_tab[cnt - 1]) return 0; // overlong
 
 	wide = res;
 
@@ -97,11 +100,11 @@ size_t utf8_decode_char(const char *p_utf8, unsigned & wide, size_t max) noexcep
 	{
 		if ((utf8[n] & 0xC0) != 0x80)
 			return 0;
-		if (!res && n == 2 && !((utf8[n] & 0x7F) >> (7 - cnt)))
-			return 0;
 
 		res = (res << 6) | (utf8[n] & 0x3F);
 	}
+
+	if (res < min_tab[cnt - 1]) return 0; // overlong
 
 	wide = res;
 
@@ -170,7 +173,7 @@ size_t utf16_encode_char(unsigned cur_wchar, char16_t * out) noexcept
 {
 	if (cur_wchar < 0x10000) {
 		*out = (char16_t)cur_wchar; return 1;
-	} else if (cur_wchar < (1 << 20)) {
+	} else if (cur_wchar < 0x110000) {
 		unsigned c = cur_wchar - 0x10000;
 		//MSDN:
 		//The first (high) surrogate is a 16-bit code value in the range U+D800 to U+DBFF. The second (low) surrogate is a 16-bit code value in the range U+DC00 to U+DFFF. Using surrogates, Unicode can support over one million characters. For more details about surrogates, refer to The Unicode Standard, version 2.0.

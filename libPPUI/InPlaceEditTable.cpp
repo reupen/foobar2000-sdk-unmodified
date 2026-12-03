@@ -192,7 +192,7 @@ namespace InPlaceEdit {
 	}
 
 	RECT CTableEditHelperV2_ListView::TableEdit_GetItemRect(t_size item, t_size subItem) const {
-		RECT rc;
+		RECT rc = {};
 		WIN32_OP_D(ListView_GetSubItemRect(TableEdit_GetParentWnd(), (int)item, (int)subItem, LVIR_LABEL, &rc));
 		return rc;
 	}

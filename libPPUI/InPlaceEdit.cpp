@@ -510,7 +510,7 @@ HWND InPlaceEdit::StartEx(HWND p_parentwnd, const RECT & p_rect, unsigned p_flag
 void InPlaceEdit::Start_FromListViewEx(HWND p_listview, unsigned p_item, unsigned p_subitem, unsigned p_linecount, unsigned p_flags, pfc::rcptr_t<pfc::string_base> p_content, reply_t p_notify, DarkMode::param_t const & dark) {
 	try {
 		ListView_EnsureVisible(p_listview, p_item, FALSE);
-		RECT itemrect;
+		RECT itemrect = {};
 		WIN32_OP_D(ListView_GetSubItemRect(p_listview, p_item, p_subitem, LVIR_LABEL, &itemrect));
 
 		const bool multiline = p_linecount > 1;

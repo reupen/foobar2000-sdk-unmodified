@@ -13,8 +13,8 @@ namespace pfc {
 
 		t_self * m_prev, * m_next;
 
-		t_node * prev() throw() {return m_prev;}
-		t_node * next() throw() {return m_next;}
+		t_node * prev() throw() final {return m_prev;}
+		t_node * next() throw() final {return m_next;}
 
 		//helper wrappers
 		void add_ref() throw() {this->refcount_add_ref();}
@@ -54,11 +54,12 @@ namespace pfc {
 			remove_all(); _add(in);
 		}
 		template<typename t_in> void _add(const t_in & in) {
-			for(typename t_in::const_iterator iter = in.first(); iter.is_valid(); ++in) add_item(*iter);
+			for(typename t_in::const_iterator iter = in.first(); iter.is_valid(); ++iter) add_item(*iter);
 		}
 		template<typename t_in> t_self & operator=(const t_in & in) {_set(in); return *this;}
 
 		t_self & operator=(const t_self & p_other) {
+            PFC_ASSERT(&p_other != this);
 			remove_all();
 			for(t_elem * walk = p_other.m_first; walk != NULL; walk = walk->m_next) {
 				add_item(walk->m_content);
@@ -192,6 +193,7 @@ namespace pfc {
 			__link_first(_elem(iter));
 		}
 		void append_move_from( t_self & p_other ) {
+            PFC_ASSERT( &p_other != this );
 			while (p_other.m_first != NULL) {
 				__link_last(p_other.__unlink_temporary(p_other.m_first));
 			}

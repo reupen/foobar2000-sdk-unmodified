@@ -66,8 +66,8 @@ namespace pfc {
 				walk = next;
 			}
 		}
-		t_node * prev() noexcept {return step(false);}
-		t_node * next() noexcept {return step(true);}
+		t_node * prev() noexcept final {return step(false);}
+		t_node * next() noexcept final {return step(true);}
 	private:
 		~_avltree_node() noexcept {}
 	};
@@ -567,6 +567,7 @@ namespace pfc {
 		}
 
 		void __copy(const t_self & p_other) {
+            PFC_ASSERT(&p_other != this);
 			reset();
 			m_root = __copy_recur(p_other.m_root.get_ptr(),NULL);
 			selftest(m_root);

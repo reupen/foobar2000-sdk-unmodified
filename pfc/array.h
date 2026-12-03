@@ -29,6 +29,7 @@ namespace pfc {
 
 		//! Copy operator nonfunctional when data type is not copyable.
 		const t_self & operator=(const t_self & p_source) {
+            PFC_ASSERT(&p_source != this);
 			release_();
 			
 			const t_size newsize = p_source.get_size();
@@ -97,6 +98,7 @@ namespace pfc {
 			delete[] pfc::replace_null_t(m_array);
 		}
         void move_(t_self & from) {
+            PFC_ASSERT( &from != this );
             m_size = from.m_size;
             m_array = from.m_array;
             from.m_size = 0;
