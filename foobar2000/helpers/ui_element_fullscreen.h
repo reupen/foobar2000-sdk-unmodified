@@ -17,8 +17,6 @@ namespace ui_element_helpers {
 		bool IsFullScreen() const {
 			DWORD style = this->GetWindowLong(GWL_STYLE);
 			return (style & WS_MAXIMIZE) != 0 && (style & WS_CAPTION) == 0;
-
-			return IsWindowFullScreen(this->GetParent());
 		}
 	private:
 		void SelfTest() {
